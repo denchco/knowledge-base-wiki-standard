@@ -11,7 +11,7 @@ This candidate adapts COPPER TIGER's verified header treatment into the shared r
 
 The original review below records the fixed hover pair used at that stage. For the proposed accent-derived replacement, use the [current reference contract](../spec/requirements.md#shared-header-controls) and [worked migration](../reference/header-controls-migration.md#reproducing-a-configured-accent).
 
-The tonal control proposal follows rc.18. It responds to feedback that the strong control fills dominate a coloured header. It retains the size and alignment from that release and moves the measured boundary contrast to a permanent border. The [migration guide](../reference/header-controls-migration.md) describes the separate measurements.
+The tonal control proposal follows rc.18. It responds to feedback that the strong control fills dominate a coloured header. Earlier Wikis paired green headers with pale sage controls and red headers with pale pink controls. [SRC-116](../sources.md#src-116) The reusable behaviour is to derive a light tint from each Wiki’s own colour. Keep the existing size and alignment. The final revision uses borderless controls and a separate keyboard focus indicator. Visible text and icons identify the actions. The [migration guide](../reference/header-controls-migration.md) describes the separate measurements.
 
 ## Origin and rights
 

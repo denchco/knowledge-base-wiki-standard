@@ -21,7 +21,6 @@ colors:
   headerSurface: "#ffffff"
   headerText: "#1f2933"
   headerControlSurface: "#e8f1f6"
-  headerControlBorder: "#004d80"
   headerControlText: "#1f2933"
   selectedBackground: "#d9e7f0"
   headerHover: "#d9e7f0"
@@ -31,7 +30,6 @@ colors:
   darkHeaderSurface: "#18242a"
   darkHeaderText: "#e5eef1"
   darkHeaderControlSurface: "#253640"
-  darkHeaderControlBorder: "#83c4ff"
   darkHeaderControlText: "#e5eef1"
   darkSelectedBackground: "#344854"
   darkHeaderHover: "#304451"
@@ -148,8 +146,6 @@ components:
     backgroundColor: "{colors.border}"
   diagram-boundary:
     backgroundColor: "{colors.accentLight}"
-  header-control-border:
-    backgroundColor: "{colors.headerControlBorder}"
   header-control:
     backgroundColor: "{colors.headerControlSurface}"
     textColor: "{colors.headerControlText}"
@@ -159,8 +155,6 @@ components:
   header-control-pressed:
     backgroundColor: "{colors.headerPressed}"
     textColor: "{colors.headerPressedText}"
-  dark-header-control-border:
-    backgroundColor: "{colors.darkHeaderControlBorder}"
   dark-header-control:
     backgroundColor: "{colors.darkHeaderControlSurface}"
     textColor: "{colors.darkHeaderControlText}"
@@ -281,9 +275,9 @@ The candidate `DKBWS-DESIGN-002` contract is the default reference header for ne
 
 Search, Wide, the native appearance actions, and visible mobile menu/search actions share `headerControlHeight: 1.6rem` and `headerControlRadius: .4rem`. Icon-only controls remain square. Keep logos outside that control treatment. Preserve the renderer's hidden-label and responsive visibility rules; a centring rule must not force hidden labels to display.
 
-The header keeps the Wiki’s configured brand colour. Search, Wide, the appearance switch and the mobile actions use related opaque fills for rest, hover and pointer-down. Use the reference blue family for an unconfigured Wiki. The Search shortcut follows its control’s current fill and ink. A bold label and `aria-pressed="true"` identify selected Wide.
+The header keeps the Wiki’s configured brand colour in both appearances. Use a light tint of that colour for the controls. Keep grey seeds neutral. Use a shade of the same colour when a seed near white leaves too little room for a visible tint. Search, Wide, the appearance switch and the mobile actions share the same resting, hover and pointer-down roles. Use the reference blue family for an unconfigured Wiki. The Search shortcut follows its control’s current fill and ink. A bold label and `aria-pressed="true"` identify selected Wide.
 
-Apply `headerControlBorder` to all four sides of every control. Keep the solid edge one CSS pixel wide in each pointer state and during keyboard focus. The edge must contrast at 3:1 against both the surrounding header and the current fill. Use a separate focus indicator. Keep text and shortcut contrast at 4.5:1 and icon and focus contrast at 3:1 against their adjacent surfaces.
+Use a borderless surface for each header action, including selected Wide. The visible label or icon identifies the control. Set all four border widths to zero. Keep the surface free of outline, stripe and shadow in pointer states. Show a separate outline on keyboard focus. Text and the Search shortcut need 4.5:1 contrast against the fill. Meaningful icons need 3:1 against the fill and the focus indicator needs 3:1 against its adjacent surface.
 
 Centre each icon-only control's actual SVG on both axes within `.5` CSS pixels of its control, independently of the SVG's size. Keep Wide's icon/text group centred with its SVG aligned vertically. Retain native appearance radios and preference storage. Mobile menu/search labels retain native toggle behaviour and gain keyboard access without duplicate navigation listeners. Preserve visible focus, Enter/Space operation, search, width selection, appearance switching, reload and navigation persistence.
 

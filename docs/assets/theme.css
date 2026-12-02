@@ -26,7 +26,6 @@ body[data-md-color-accent] {
   --selected-background: #d9e7f0;
   --selected-text: var(--accent-dark);
   --header-control-surface: #e8f1f6;
-  --header-control-border: var(--accent);
   --header-control-text: var(--text);
   --header-hover: #d9e7f0;
   --header-hover-text: var(--text);
@@ -121,7 +120,8 @@ body[data-md-color-accent] {
   --action-fill: var(--header-control-surface);
   --action-ink: var(--header-control-text);
   background-color: var(--action-fill);
-  border: var(--component-border-width) solid var(--header-control-border);
+  border: 0;
+  outline: none;
   border-radius: var(--header-control-radius);
   box-shadow: none;
   box-sizing: border-box;
@@ -261,6 +261,8 @@ input.md-option:is(:focus-visible, .focus-visible) + label,
 
 .md-header :is(.md-search__button, .md-header__button:not(.md-logo), .layout-width-toggle):is(:focus-visible, .focus-visible),
 .md-header input.md-option:is(:focus-visible, .focus-visible) + label {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
   box-shadow: none;
 }
 

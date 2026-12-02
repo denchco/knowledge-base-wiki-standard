@@ -94,24 +94,23 @@ function checkPair(foreground, backgrounds, ratio, name) {
   }
 }
 
-// Keep actions in the header's colour family. The stroke identifies the control
-// against both adjoining surfaces, so the fill can stay close to the header.
 function headerControls(seed, headerSurface) {
-  const lightHeader = contrastRatio("#000000", headerSurface) >= contrastRatio("#ffffff", headerSurface);
-  const inkDirection = lightHeader ? -1 : 1;
-  const restLightness = lightHeader
-    ? Math.min(0.955, Math.max(0.78, seed.l + 0.14))
-    : Math.max(0.18, Math.min(0.45, seed.l - 0.01));
-  const headerControlSurface = tone(seed, restLightness, Math.min(seed.c * 0.65, 0.12));
-  const headerHover = tone(seed, restLightness + inkDirection * 0.045, Math.min(seed.c * 0.72, 0.13));
-  const headerPressed = tone(seed, restLightness + inkDirection * 0.09, Math.min(seed.c * 0.8, 0.14));
-  const fills = [headerControlSurface, headerHover, headerPressed];
-  const headerControlBorder = readableTone(seed, seed.l + inkDirection * 0.21,
-    [headerSurface, ...fills], 3, inkDirection, Math.min(seed.c, 0.09));
-  const headerControlText = readableTone(seed, lightHeader ? 0.25 : 0.94,
-    fills, 4.5, inkDirection, Math.min(seed.c, 0.035));
+  // Preserve hue or a neutral seed. Reduce chroma as each state approaches
+  // white and leave room at the top of the gamut for three distinct tones.
+  const chromas = [Math.min(seed.c * 0.65, 0.12), Math.min(seed.c * 0.72, 0.13), Math.min(seed.c * 0.8, 0.14)];
+  const fillsAt = restLightness => chromas.map((c, state) => tone(seed, restLightness - 0.035 * state, c));
+  const restLightness = Math.min(0.955, Math.max(0.85, seed.l + 0.13));
+  let fills = fillsAt(restLightness);
+  if (fills.some(fill => contrastRatio(fill, headerSurface) < 1.1)) {
+    // On an already pale header, use three slightly darker tints. Checking the
+    // rounded sRGB output keeps the surface distinguishable even for near-white.
+    const shade = Math.min(seed.l - 0.045, 0.93);
+    fills = chromas.map((c, state) => readableTone(seed, shade - 0.035 * state, [headerSurface], 1.1, -1, c));
+  }
+  const [headerControlSurface, headerHover, headerPressed] = fills;
+  const headerControlText = readableTone(seed, 0.22, fills, 4.5, -1, Math.min(seed.c, 0.035));
   return {
-    headerSurface, headerControlSurface, headerControlBorder, headerControlText,
+    headerSurface, headerControlSurface, headerControlText,
     headerHover, headerHoverText: headerControlText, headerPressed, headerPressedText: headerControlText,
     headerSelected: headerControlSurface, headerSelectedText: headerControlText,
   };

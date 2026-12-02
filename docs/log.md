@@ -7,9 +7,13 @@ status: draft
 
 # Research and change log
 
+## 2026-12-02 — Header colours across Wiki palettes
+
+The earlier green and red headers paired each brand with a pale tint of its own colour. [SRC-116](sources.md#src-116) On a bright header, rc.18 could instead produce dark buttons to reach its fill contrast target. The owner approved the revision with borderless controls. Each Wiki keeps its seed. The visible text and icons identify the actions, and a separate focus ring shows which control has keyboard focus. The contributor guidance asks future proposals to show how a change works beyond the originating Wiki. See the [migration and verification steps](reference/header-controls-migration.md#reproducing-a-configured-accent).
+
 ## 2026-11-25 — Tonal header controls proposal
 
-A review of a branded header found that the dark control fills drew attention away from the header itself. The proposed change uses related tonal fills and a permanent border. The [migration guide](reference/header-controls-migration.md) explains how to measure both sides of that border in each interaction state.
+A review of a branded header found that the dark control fills drew attention away from the header itself. The first proposal used related tonal fills and a permanent border. The 2 December revision removed that border. The [migration guide](reference/header-controls-migration.md) describes the revised checks.
 
 ## 2026-11-25 — Immutable rc.18 publication
 

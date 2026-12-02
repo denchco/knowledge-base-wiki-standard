@@ -5,20 +5,19 @@ import { assertHeaderSnapshot, assertNoColourTransition, contrastRatio } from ".
 const stationary = { transitionProperty: "none", transitionDuration: "0s", transitionDelay: "0s" };
 const rendered = { content: '"Search"', display: "block", visibility: "visible", opacity: 1, width: 20, height: 20 };
 function fixture() {
-  // A bright amber header with a pale action surface deliberately has less than
-  // 3:1 fill-to-header contrast. Its permanent border supplies both boundaries.
+  // Reader-facing labels and icons identify each action on its tinted fill.
   const tokens = {
     "header-surface": "rgb(222, 158, 40)", "header-control-text": "rgb(48, 34, 13)",
-    "header-control-surface": "rgb(248, 217, 155)", "header-control-border": "rgb(94, 67, 28)",
+    "header-control-surface": "rgb(248, 217, 155)",
     "header-selected": "rgb(252, 226, 181)", "header-selected-text": "rgb(48, 34, 13)",
   };
-  const base = { weight: 400, shadow: "none", surround: tokens["header-surface"], borders: Array.from({ length: 4 }, () => ({ color: tokens["header-control-border"], width: 1, style: "solid" })), width: 32, height: 32, centreY: 24, radii: [8, 8, 8, 8], opacity: 1, transition: stationary, foreground: tokens["header-control-text"], background: tokens["header-control-surface"] };
+  const base = { weight: 400, shadow: "none", surround: tokens["header-surface"], keyboardFocus: false, outline: { style: "none", width: 0 }, borders: Array.from({ length: 4 }, () => ({ width: 0, style: "none" })), width: 32, height: 32, centreY: 24, radii: [8, 8, 8, 8], opacity: 1, transition: stationary, foreground: tokens["header-control-text"], background: tokens["header-control-surface"] };
   return {
     scheme: "default", width: "wide", rem: 20, zoom: 1, tokens, header: { background: tokens["header-surface"] },
     visiblePaletteLabels: 1, revealedHiddenLabels: 0, hiddenTabStops: 0, pageOverflow: 0,
     logos: [{ background: "rgba(0, 0, 0, 0)", borderWidth: 0, boxShadow: "none" }],
     controls: [
-      { ...base, name: "appearance", kind: "icon", square: true, svg: { width: 18, height: 18, offsetX: 0, offsetY: 0 } },
+      { ...base, name: "appearance", kind: "icon", square: true, svg: { paints: [tokens["header-control-text"]], width: 18, height: 18, offsetX: 0, offsetY: 0 } },
       { ...base, name: "Wide", kind: "width", square: false, width: 70, weight: 700, group: { offsetX: 0, offsetY: 0 } },
       { ...base, name: "Search", kind: "search", square: false, width: 180, searchParts: { icon: tokens["header-control-text"], shortcutForeground: tokens["header-control-text"], shortcutBackground: tokens["header-control-surface"], beforeTransition: stationary, afterTransition: stationary, rendered: { magnifier: rendered, shortcut: rendered } } },
     ].map(control => ({ ...control, borders: structuredClone(control.borders) })),
@@ -27,21 +26,17 @@ function fixture() {
 const inspect = value => assertHeaderSnapshot(value, { scheme: "default", label: "defect fixture" });
 test("independent fixture accepts opaque semantic controls and centred differently sized artwork", () => {
   const value = fixture();
-  const { minimumBorderToFillContrast, minimumBorderToHeaderContrast } = inspect(value);
+  const { maximumBorderWidth, minimumTextContrast, minimumIconContrast } = inspect(value);
   assert.ok(contrastRatio(value.controls[0].background, value.header.background) < 2);
-  assert.ok(minimumBorderToFillContrast >= 3 && minimumBorderToHeaderContrast >= 3);
+  assert.ok(maximumBorderWidth === 0 && minimumTextContrast >= 4.5 && minimumIconContrast >= 3);
   value.controls[0].svg.width = 13; value.controls[0].svg.height = 21; inspect(value);
 });
 for (const [name, mutate, message] of [
-  ["absent appearance outline", value => value.controls[0].borders.forEach(edge => { edge.width = 0; }), /opaque solid CSS pixel/],
-  ["missing width outline edge", value => value.controls[1].borders[2].style = "none", /opaque solid CSS pixel/],
-  ["transparent search outline", value => value.controls[2].borders[0].color = "transparent", /opaque solid CSS pixel/],
-  ["outline disappears into header", value => value.controls[2].surround = value.tokens["header-control-border"], /perimeter against header/],
-  ["outline disappears into fill", value => {
-    value.controls[0].foreground = "rgb(255,255,255)";
-    value.controls[0].background = value.tokens["header-control-border"];
-  }, /perimeter against fill/],
-  ["conflicting outline token", value => value.controls[1].borders[0].color = "rgb(0,0,0)", /shared border colour/],
+  ["persistent control border", value => value.controls[0].borders[0].width = 1, /borderless/],
+  ["unfocused outline", value => value.controls[2].outline = { width: 1, style: "solid" }, /only keyboard focus/],
+  ["unreadable artwork", value => value.controls[0].svg.paints = [value.controls[0].background], /icon artwork/],
+  ["absent artwork", value => value.controls[0].svg.paints = [], /icon artwork/],
+  ["unnamed action", value => value.controls[0].name = "", /controls must have a label/],
   ["selected width stripe", value => value.controls[1].shadow = "inset 0px -2px white", /stripe/],
   ["unmarked width selection", value => value.controls[1].weight = 400, /bold/],
   ["unequal height", value => value.controls[1].height = 30, /height/],

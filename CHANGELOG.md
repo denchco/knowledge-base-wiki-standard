@@ -2,8 +2,8 @@
 
 ## Unreleased — Tonal header controls
 
-- Revise the Standard Production reference treatment under `DKBWS-DESIGN-002`. Keep the brand on the header and use tonal fills for its actions. A permanent one-pixel border must reach 3:1 against both the header and the current fill in every interaction state.
-- Carry the theme, appearance generator and both-engine browser checks together after a containing release. The new `browser-header-boundary` proof records the two independent contrast checks. A separate focus indicator and the existing text and icon thresholds remain required.
+- Revise the Standard Production reference treatment under `DKBWS-DESIGN-002`. Keep each Wiki’s brand on the header and derive light, colour-matched action fills. Preserve neutral colours and handle near-white seeds. The contributor guide and pull request template ask authors to describe the reusable behaviour and show it on contrasting palettes. Give each action a borderless surface with visible identifying text or icons and a separate keyboard focus ring.
+- Carry the theme, appearance generator and both-engine browser checks together after a containing release. The new `browser-header-surface` proof checks the borderless states, content contrast and focus. The `browser-header-tones` proof checks the rendered control colours across different seeds. A separate focus indicator and the existing text and icon thresholds remain required.
 
 ## v0.1.0-rc.18 — 2026-11-25
 
