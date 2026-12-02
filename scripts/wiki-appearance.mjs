@@ -94,6 +94,28 @@ function checkPair(foreground, backgrounds, ratio, name) {
   }
 }
 
+function headerControls(seed, headerSurface) {
+  // Preserve hue or a neutral seed. Reduce chroma as each state approaches
+  // white and leave room at the top of the gamut for three distinct tones.
+  const chromas = [Math.min(seed.c * 0.65, 0.12), Math.min(seed.c * 0.72, 0.13), Math.min(seed.c * 0.8, 0.14)];
+  const fillsAt = restLightness => chromas.map((c, state) => tone(seed, restLightness - 0.035 * state, c));
+  const restLightness = Math.min(0.955, Math.max(0.85, seed.l + 0.13));
+  let fills = fillsAt(restLightness);
+  if (fills.some(fill => contrastRatio(fill, headerSurface) < 1.1)) {
+    // On an already pale header, use three slightly darker tints. Checking the
+    // rounded sRGB output keeps the surface distinguishable even for near-white.
+    const shade = Math.min(seed.l - 0.045, 0.93);
+    fills = chromas.map((c, state) => readableTone(seed, shade - 0.035 * state, [headerSurface], 1.1, -1, c));
+  }
+  const [headerControlSurface, headerHover, headerPressed] = fills;
+  const headerControlText = readableTone(seed, 0.22, fills, 4.5, -1, Math.min(seed.c, 0.035));
+  return {
+    headerSurface, headerControlSurface, headerControlText,
+    headerHover, headerHoverText: headerControlText, headerPressed, headerPressedText: headerControlText,
+    headerSelected: headerControlSurface, headerSelectedText: headerControlText,
+  };
+}
+
 /** Role colours are final six-digit sRGB hex; seed.h is in radians. */
 export function deriveAppearance(value) {
   const config = validateAppearanceConfig(value);
@@ -147,27 +169,11 @@ export function deriveAppearance(value) {
     tableHeader: darkQuestion,
   };
   dark.tableText = dark.text;
+  const controls = headerControls(seed, config.accent);
   for (const [name, palette] of Object.entries({ light, dark })) {
+    Object.assign(palette, controls);
     palette.accentTransparent = alpha(palette.accent, 10);
     palette.accentTransparentStrong = alpha(palette.accent, 16);
-    // Put opaque controls on the lighter side of a dark brand or the darker
-    // side of a light brand. Their labels need a separate ink from the title.
-    const lightControls = contrastRatio("#ffffff", config.accent) >= contrastRatio("#000000", config.accent);
-    const direction = lightControls ? 1 : -1;
-    palette.headerSurface = palette.headerBackground;
-    palette.headerControlSurface = readableTone(seed, lightControls ? 0.9 : 0.38,
-      [palette.headerSurface], 4.1, direction, Math.min(seed.c, 0.035));
-    palette.headerHover = readableTone(seed, lightControls ? 0.82 : 0.46,
-      [palette.headerSurface], 3.55, direction, Math.min(seed.c, 0.055));
-    palette.headerPressed = readableTone(seed, lightControls ? 0.75 : 0.53,
-      [palette.headerSurface], 3, direction, Math.min(seed.c, 0.075));
-    palette.headerControlText = readableTone(seed, lightControls ? 0.27 : 0.97,
-      [palette.headerControlSurface, palette.headerHover, palette.headerPressed], 4.5, -direction, Math.min(seed.c, 0.025));
-    palette.headerHoverText = palette.headerControlText;
-    palette.headerPressedText = palette.headerControlText;
-    // Existing token readers can still resolve the persistent selection roles.
-    palette.headerSelected = palette.headerControlSurface;
-    palette.headerSelectedText = palette.headerControlText;
     const surfaces = [palette.background, palette.surface, palette.questionBackground];
     for (const role of ["accent", "accentDark", "accentDarker", "accentVisited", "text", "muted"]) checkPair(palette[role], surfaces, 4.5, `${name}.${role}`);
     for (const role of ["accentLight", "border", "focus"]) checkPair(palette[role], surfaces, 3, `${name}.${role}`);

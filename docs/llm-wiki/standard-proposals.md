@@ -19,6 +19,8 @@ status: draft
 6. Run `open <id>` only when requested. It checks the governed form, required labels, marker duplicates, and immutable payload before opening the browser. It does not submit or upload anything; the user performs the final Submit action.
 7. Record the observed issue URL only after an unambiguous marker match. If submission outcome is unclear, preserve the ambiguous state and search by marker before retrying.
 
+Describe the reusable behaviour in the title and intended outcome of the proposal or invited pull request. Keep the originating Wiki's settings in the evidence. For an appearance change, identify the configurable colour or token. Use the originating palette and a contrasting palette to show that the rule works in light and dark appearances. Record the measured results and any limits on reuse.
+
 The proposal must contain safe summaries and references rather than consumer files. Reject secrets, private absolute paths, personal or confidential material, restricted evidence, public vulnerability detail, and material without sharing rights.
 
 ## Independent states and authorities

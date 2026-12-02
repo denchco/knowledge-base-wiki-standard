@@ -6,6 +6,12 @@ This candidate accepts implementation-led proposals and defect reports through i
 
 Use one tracked JSON record under `standard-proposals/` when a user-authored consumer implementation exposes a potentially reusable pattern or Standard defect. Preserve the originating project, full Git-compatible implementation commit, optional JJ change ID, and pinned Standard revision, then describe the problem and outcome, proposed reuse class, affected contract, dependencies and simpler fallback, implementation evidence, accessibility/browser results, verification fixture, disclosure/licensing state, and migration impact. A requirement ID may be `unknown` or `new-requirement` at intake; the maintainer assigns stable normative wording before acceptance.
 
+Describe the shared behaviour in the proposal title and intended outcome. Use the originating Wiki's settings, colours and screenshots as implementation evidence. Identify which choices belong to each Wiki.
+
+For an appearance change, name the configured colour or design token that controls the result. Explain how the same rule works with another palette. Compare the rendered result with a working earlier implementation when one is available. Show how light and dark appearances affect the result, and report the relevant measurements. For example, a header-control proposal can specify how to derive the control tones from the Wiki's accent. The example palette and its measured contrast belong in the evidence.
+
+Use these same instructions when a maintainer invites an implementation pull request. Include the applicable requirement, migration impact, and verification results for the reviewed revision.
+
 After the verified implementation is committed, use:
 
 ```sh

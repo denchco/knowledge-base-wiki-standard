@@ -70,7 +70,7 @@ test("pale brand survives verbatim and its darker shades preserve the requested 
 });
 
 test("quantized saturated, dark, neutral and generated seeds retain contrast", () => {
-  const seeds = new Set(["#000000", "#ffffff", "#ff0000", "#00ff00", "#0000ff", "#ffff00", "#00ffff", "#ff00ff", "#005ea8", "#32541c", "#777777", "#010101"]);
+  const seeds = new Set(["#000000", "#ffffff", "#ff0000", "#00ff00", "#0000ff", "#ffff00", "#00ffff", "#ff00ff", "#005ea8", "#32541c", "#de9e28", "#b03a3e", "#78208c", "#595959", "#5a5a5a", "#777777", "#010101"]);
   for (let index = 0; index < 384; index += 1) seeds.add(`#${((index * 2654435761) >>> 0).toString(16).slice(-6).padStart(6, "0")}`);
   for (const accent of seeds) {
     const result = deriveAppearance({ ...config, accent });
@@ -91,7 +91,9 @@ test("quantized saturated, dark, neutral and generated seeds retain contrast", (
       for (const surface of [palette.background, palette.surface]) assert.ok(contrast(palette.selectedBackground, surface) >= 1.2);
       assert.ok(contrast(palette.selectedText, palette.selectedBackground) >= 4.5);
 
-      for (const fill of [palette.headerControlSurface, palette.headerHover, palette.headerPressed]) assert.ok(contrast(fill, accent) >= 3);
+      for (const fill of [palette.headerControlSurface, palette.headerHover, palette.headerPressed]) {
+        assert.ok(contrast(fill, accent) >= 1.1, `${accent} ${name} distinguishable colour against the header`);
+      }
       assert.ok(contrast(palette.headerText, accent) >= 4.5);
       assert.ok(contrast(palette.headerControlText, palette.headerControlSurface) >= 4.5,
         `${accent} ${name} header rest text`);
@@ -107,18 +109,37 @@ test("quantized saturated, dark, neutral and generated seeds retain contrast", (
   assert.equal(contrastRatio("#ffffff", "#ffffff"), 1);
 });
 
-test("header interaction colours follow the selected brand including neutral seeds", () => {
-  const red = deriveAppearance({ ...config, accent: "#9a1026" }).light;
-  const green = deriveAppearance({ ...config, accent: "#32541c" }).light;
-  const grey = deriveAppearance({ ...config, accent: "#444444" }).light;
-  assert.deepEqual([green.headerControlSurface, green.headerHover, green.headerPressed, green.headerControlText],
-    ["#d4e4cd", "#b5cda9", "#9ab989", "#21291d"], "The published dark-green reference case is reproducible");
-  for (const role of ["headerControlSurface", "headerHover", "headerPressed"]) {
-    const channels = hex => [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
-    const [r1, g1] = channels(red[role]);
-    const [r2, g2] = channels(green[role]);
-    assert.ok(r1 > g1 && g2 > r2, `${role} must follow the brand hue`);
-    assert.equal(new Set(channels(grey[role])).size, 1, `${role} must stay neutral for a grey brand`);
+test("all three control fills use a light tone of the configured colour or a neutral shade", () => {
+  const families = [
+    ["#32541c", 1], ["#b03a3e", 0], ["#de9e28", 0], ["#005ea8", 2],
+    ["#0000ff", 2], ["#78208c", 2], ["#000000", null], ["#777777", null], ["#ffffff", null],
+  ];
+  for (const [accent, dominant] of families) {
+    const { light, dark } = deriveAppearance({ ...config, accent });
+    for (const palette of [light, dark]) {
+      const fills = [palette.headerControlSurface, palette.headerHover, palette.headerPressed];
+      const brightness = fills.map(fill => contrast(fill, "#000000"));
+      assert.ok(brightness[0] > brightness[1] && brightness[1] > brightness[2], `${accent}: ordered light tones`);
+      for (const fill of fills) {
+        const channels = fill.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+        if (dominant === null) assert.equal(new Set(channels).size, 1, `${accent}: keep achromatic controls`);
+        else {
+          assert.equal(Math.max(...channels), channels[dominant], `${accent}: retain the dominant brand channel`);
+          assert.ok(Math.max(...channels) - Math.min(...channels) >= 15, `${accent}: retain visible colour`);
+        }
+        if (accent !== "#ffffff") assert.ok(contrast(fill, "#000000") > contrast(accent, "#000000"), `${fill}: lighter than ${accent}`);
+      }
+    }
+  }
+});
+
+test("very light neutral seeds produce discernible neighbouring tints", () => {
+  for (const accent of ["#fdfdfd", "#fefdfd", "#ffffff"]) {
+    const { light } = deriveAppearance({ ...config, accent });
+    for (const fill of [light.headerControlSurface, light.headerHover, light.headerPressed]) {
+      assert.ok(contrast(accent, fill) >= 1.1);
+      assert.ok(contrast(fill, "#000000") >= 10);
+    }
   }
 });
 
@@ -146,6 +167,7 @@ test("generated values are deterministic and do not mutate caller configuration"
   assert.equal((css.match(/^  --md-primary-bg-color:/gm) || []).length, 1);
   assert.match(css, /--brand-accent: #e1efdd;/);
   assert.match(css, /--header-surface: #e1efdd;/);
+  assert.ok(css.includes(`--header-control-surface: ${first.light.headerControlSurface};`));
   assert.doesNotMatch(css, /\.md-search__button\s*\{\s*background-color:\s*transparent/);
   assert.match(css, /background-color: var\(--selected-background\)/);
   assert.match(css, /blockquote\.governing-question > p\s*\{\s*color: var\(--question-text\)/);

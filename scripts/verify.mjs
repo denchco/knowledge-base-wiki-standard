@@ -358,9 +358,9 @@ function buildReceipt(provenance) {
       exitCode: 0,
       evidence: [
         evidence("header-browser-contract", "browser-test", "Real-renderer header geometry, opaque state colours, actual SVG alignment, accessible controls and preference checks in Chromium and WebKit.", "scripts/header-browser-contract.mjs"),
-        evidence("header-browser-result", "browser-test", "Current engine and viewport matrix with independent header assertions and generic captures.", "output/verification/header/contract.json"),
+        evidence("header-browser-result", "browser-test", "Current engine and viewport matrix with rendered palette, focus, borderless state and geometry measurements.", "output/verification/header/contract.json"),
       ],
-      results: [result("DKBWS-DESIGN-002", ["browser-chromium", "browser-webkit", "browser-header-interaction", "browser-header-reflow"], ["header-browser-contract", "header-browser-result"], "Both browser engines passed the declared light/dark, desktop/mobile, Standard/Wide, zoom/reflow, navigation and reload header matrix.")],
+      results: [result("DKBWS-DESIGN-002", ["browser-chromium", "browser-webkit", "browser-header-interaction", "browser-header-reflow", "browser-header-surface", "browser-header-tones"], ["header-browser-contract", "header-browser-result"], "Chromium and WebKit checked the light/dark and desktop/mobile palette matrix, seed hue and neutral tones, keyboard focus against its surround, and legible labels and icons on borderless controls in every state. Geometry, navigation, reload and zoom/reflow checks passed.")],
     },
     {
       id: "canonical-input-mutation",

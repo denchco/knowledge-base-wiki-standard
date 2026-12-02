@@ -17,15 +17,23 @@ Carry the shared resting, hover and pointer-down roles and the rules for all con
 
 Search's magnifier and shortcut badge remain readable in every state. Normal text and the shortcut badge meet `4.5:1` contrast; meaningful icons and visible focus meet `3:1` against their adjacent background. Keep keyboard operation, search, width selection, appearance switching, reload/navigation and saved preferences intact. The bounded mobile adapter supplies keyboard semantics to the native menu/search labels without replacing their controllers.
 
-For revisions containing the control-contrast update, carry `headerControlText`, the common fill-coloured border and the light and dark navigation selection roles. Test resting and selected fills against the header at 3:1. Use the same 1 CSS pixel border in the current fill colour for every action. Hover and pointer-down fills must also reach 3:1. Check each control at its actual surrounding colour. Keep the logo unframed. Check that current links in each sidebar share the same tint (at least 1.2:1 against the sidebar), have bold text at 4.5:1, and line up with ordinary links without an inline-start rail. The 1.2:1 tint threshold is a design choice.
+The rc.18 implementation used the contrast between each button fill and the header to identify the control. The revised design uses a light, borderless surface with a visible label or recognisable icon. Remove the old four-sided border and check that a shadow or pseudo-element does not draw it again. Preserve the separate outline for keyboard focus. Test rest, hover, press and selected Wide on the actual rendered header. [SRC-117](../sources.md#src-117)
+
+Continue to measure current links in both sidebars. They share a tint with at least 1.2:1 contrast against the sidebar, plus bold text at 4.5:1 against the tint. Keep these links aligned with their siblings.
 
 ### Reproducing a configured accent
 
-Use the versioned `deriveAppearance` generator and test the final six-digit sRGB colours. When white contrasts more strongly with the header, the resting, hover and pointer-down fills start at OKLCH lightness 0.90, 0.82 and 0.75. Otherwise they start at 0.38, 0.46 and 0.53. Preserve the seed hue and cap chroma at 0.035, 0.055 and 0.075 respectively. Move lightness outwards until the rounded fill meets 4.10:1, 3.55:1 and 3.00:1 against the header. The generator selects a common ink that reaches 4.5:1 on all three fills. For seed `#32541c`, the three results are `#d4e4cd`, `#b5cda9` and `#9ab989`, with ink `#21291d`. Without a configured seed, use the scheme’s accent, dark-accent and darker-accent roles with the scheme’s accent-contrast ink.
+Give `deriveAppearance` the configured seed and inspect the final rounded sRGB roles. Keep the exact seed on the header. Use a light, colour-matched resting fill and small tonal steps between interaction states. Use a common ink that meets 4.5:1 on all fills, including hover and pointer-down. For an unconfigured Wiki, use the light and dark reference blue roles.
+
+Start with the Wiki’s own seed. On a chromatic header, the resting controls use a light tint in the same hue family. Green can yield sage and red can yield pink. A grey seed keeps the controls neutral. A near-white seed can use a slightly darker shade to keep the states visible. The reference generator keeps each rounded fill at least 1.1:1 against the configured header so its tint remains distinguishable. The label, icon and keyboard focus checks provide the accessibility evidence.
+
+When proposing a change to the shared adapter, test the originating palette and unrelated palettes. Include a dark saturated seed, a pale seed and a neutral seed. Check the actual controls in both appearances. A consumer adopting the released adapter repeats the checks on its own rendered pages and preserves its configured seed.
+
+When testing a branded Wiki, inspect the computed styles of its actual controls. Record the four border widths, the lowest text and icon contrast against each state fill, and the keyboard focus contrast against the surface around its ring. Check that a mouse click keeps the button borderless and a keyboard user can still see which control has focus.
 
 ## Complete migration
 
-1. Select an accepted, published native-immutable Standard release that contains this change. Resolve its exact tag and full commit; require successful protected verification on that revision. The current rc.9 release does not contain this candidate. A branch, draft PR or older passing release is not the adoption target.
+1. Select an accepted, published native-immutable Standard release that contains this change. Resolve its exact tag and full commit; require successful protected verification on that revision. The tonal update follows rc.18 and requires a release containing the borderless treatment. A branch, draft PR or older passing release is not the adoption target.
 2. Inspect the target's renderer, profile, existing changes, branding, deviations and repository protection. Preserve consumer-owned content and unknown fields. Record a compatibility assessment for another renderer; do not apply Zensical selectors to it by assumption.
 3. Carry the shared theme and width CSS, native Wiki keyboard adapter, appearance generator and preparer, design guidance and exact dependency closure together. Preserve the existing width and palette storage keys and native visibility. Remove superseded local header rules that would override the shared semantics, while retaining unrelated target styles.
 4. Carry the header contract, negative fixtures, generic real-renderer fixture and browser runner. Add the gate to the target's complete verification command. Install both matching Chromium and WebKit binaries from its qualified Playwright version. Carry the package/CI commands and complete named-proof receipt mapping; source files alone cannot establish browser proof.
@@ -39,7 +47,7 @@ Both engines must test both appearances, desktop and mobile, Standard and Wide, 
 
 Exercise 200% rendered layout zoom, 200% text resize and 320 CSS pixel reflow. Record these exact methods rather than claiming native browser-chrome or operating-system zoom coverage. Preserve the existing reader tests so a passing header fixture cannot hide a search, navigation, preference or content regression.
 
-The complete receipt needs `header-source`, `header-fixtures`, `browser-chromium`, `browser-webkit`, `browser-header-interaction` and `browser-header-reflow` for `DKBWS-DESIGN-002`. Missing proof must remain not checked. Older receipts remain historical and do not acquire these proofs automatically.
+The complete receipt needs `header-source`, `header-fixtures`, `browser-chromium`, `browser-webkit`, `browser-header-interaction`, `browser-header-reflow`, `browser-header-surface` and `browser-header-tones` for `DKBWS-DESIGN-002`. Missing proof must remain not checked. Older receipts remain historical and do not acquire these proofs automatically.
 
 ## Compatibility and rollout
 
