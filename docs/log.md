@@ -7,6 +7,12 @@ status: draft
 
 # Research and change log
 
+## 2026-12-02 — Immutable rc.19 publication
+
+The owner approved the borderless header controls in PR #76. The reviewed head was `ab5fef5f77d23269ef933a0eb40eebfecc66527a`. Immutable release `v0.1.0-rc.19` contains the change at `19047846e68804800abde94f936cf979117a6b75`. Post-merge Verify run `46862758422` passed on that commit. [SRC-118](sources.md#src-118)
+
+The release uses the configured accent to derive the header control tones. Identifying text, icons and keyboard focus retain their own contrast checks. All five downloaded release assets matched their reviewed digests. [SRC-118](sources.md#src-118)
+
 ## 2026-12-02 — Header colours across Wiki palettes
 
 The earlier green and red headers paired each brand with a pale tint of its own colour. [SRC-116](sources.md#src-116) On a bright header, rc.18 could instead produce dark buttons to reach its fill contrast target. The owner approved the revision with borderless controls. Each Wiki keeps its seed. The visible text and icons identify the actions, and a separate focus ring shows which control has keyboard focus. The contributor guidance asks future proposals to show how a change works beyond the originating Wiki. See the [migration and verification steps](reference/header-controls-migration.md#reproducing-a-configured-accent).
