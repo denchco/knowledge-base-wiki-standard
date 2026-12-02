@@ -4,9 +4,32 @@
 
 - Install npm 11.21.3 explicitly with Node 24.22.3 and pin setup-node 7.1.0. Run the version check before the frozen project install. [SRC-109](docs/sources.md#src-109)
 - Build Mermaid `11.17.2` with DOMPurify `3.5.0` and KaTeX `0.18.2`. Carry the exact package pin, frozen lock and runtime identity checks together. [SRC-110](docs/sources.md#src-110)
-- Update the guarded Graphify indexer to `0.9.118` for the Windows credential disclosure fixed upstream in `0.9.115`. Rebuild derived graph data with the new extraction cache format. [SRC-108](docs/sources.md#src-108)
+- Update the guarded Graphify indexer to `0.9.118` for the Windows credential disclosure fixed upstream in `0.9.115`. Rebuild derived graph data with the new extraction cache format. [SRC-108](docs/sources.md#src-108) The frozen install includes AnyIO for local graph queries. [SRC-119](docs/sources.md#src-119)
 - Update the renderer and its UI to Zensical 0.1.3 and UI 0.0.43. The static build verifies the native UI bundle against its SHA-256 digest. Carry the frozen Python lock, renderer check and navigation override together when upgrading. [SRC-111](docs/sources.md#src-111)
 - Update dependency-review-action to 5.0.1. Its updated libraries and remaining Undici advisory are recorded in [SRC-112](docs/sources.md#src-112).
+
+## v0.1.0-rc.19 — 2026-12-02
+
+The immutable release includes the borderless header controls and reusable proposal instructions from PR #76. [SRC-118](docs/sources.md#src-118)
+
+### Tonal header controls
+
+- Revise the Standard Production reference treatment under `DKBWS-DESIGN-002`. Keep each Wiki’s brand on the header and derive light, colour-matched action fills. Preserve neutral colours and handle near-white seeds. The contributor guide and pull request template ask authors to describe the reusable behaviour and show it on contrasting palettes. Give each action a borderless surface with visible identifying text or icons and a separate keyboard focus ring.
+- Carry the theme, appearance generator and both-engine browser checks together after a containing release. The new `browser-header-surface` proof checks the borderless states, content contrast and focus. The `browser-header-tones` proof checks the rendered control colours across different seeds. A separate focus indicator and the existing text and icon thresholds remain required.
+
+## v0.1.0-rc.18 — 2026-11-25
+
+Immutable `v0.1.0-rc.18` contains the shared header, navigation and governing-question spacing changes. [SRC-115](docs/sources.md#src-115)
+
+### Governing-question spacing
+
+- Extend `DKBWS-HUMAN-002` to require equal positive space inside every border of a governing-question callout. The reference style applies one inset and removes the question paragraph margin. Soil Acoustics and IBMI Trauma Register provide the rendered observations. [SRC-113](docs/sources.md#src-113), [SRC-114](docs/sources.md#src-114)
+- When adopting this change, carry the callout style and browser measurement together. Test desktop and wrapped mobile text. No content or ordinary quotation changes are needed.
+
+### Header contrast and current navigation
+
+- Revise `DKBWS-DESIGN-002` for Standard Production. Use the Wiki’s own accent for hover and pointer-down. Give every action the same painted height, resting colour and edges, including Wide when selected. Measure header fills and persistent edges against the adjacent header, preserve keyboard focus, and give the current page and current outline entry the same unrailed, bold, scheme-specific treatment.
+- Carry the reference CSS, navigation adapters, generator and browser checks together when adopting a verified immutable release. Existing release pins stay valid.
 
 ## v0.1.0-rc.17 — 2026-11-22
 
@@ -47,6 +70,8 @@
 All notable standard changes are recorded here. The candidate follows Semantic Versioning; [candidate governance](GOVERNANCE.md) defines compatibility and migration before `1.0.0`.
 
 ## Unreleased — shared header candidate
+
+This entry records the original proposal. The later [header contrast and current navigation revision](#unreleased--header-contrast-and-current-navigation) replaces its fixed hover pair with accent-derived states.
 
 - Propose reusable `DKBWS-DESIGN-002` for Standard Production: `1.6rem` controls, `.4rem` rounding, square icon actions, unframed logos, opaque semantic states, fixed light/dark brown hover and actual SVG centring. Preserve branding, native visibility, keyboard operation, search, saved width and appearance choices.
 - Adapt the exact five-file final consumer tree with sanitised provenance and retained private intake. Update shared appearance/keyboard adapters, the new-Wiki starter and design guidance together. Add both-engine browser and negative fixtures plus explicit complete-proof accounting under `DKBWS-VERIFY-001` and `DKBWS-VERIFY-002`.

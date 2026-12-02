@@ -7,7 +7,7 @@ Dependencies are classified so consumers can distinguish required knowledge-form
 | Universal | Reading and editing | UTF-8, Markdown, YAML frontmatter, and Git-compatible files; no Jujutsu CLI is required for Portable Core reading |
 | Standard validation | Conformance | Exactly Node.js `24.22.3` and npm `11.21.3`. The `.node-version` file, package engines, npm `engine-strict`, the runtime check and CI enforce the reference. Draft 2020-12 validation uses `ajv==8.20.0` with locked `fast-uri==3.1.9` and `yaml==2.9.0`. |
 | Reference renderer | Human Wiki | Exact CPython `3.12.16` and uv `0.13.8` for the reference build (consumer minimum Python 3.12+), with `zensical==0.1.3` and its locked `zensical-ui==0.0.43`. The installed-lock audit uses `pip-audit==2.10.1`, with CacheControl `0.14.4`, filelock `4.2.1` and msgpack `1.2.3` in its frozen cache dependency chain. |
-| Knowledge graph | Graph-Linked capability | exactly pinned `graphifyy==0.9.118`, with guarded reference indexing |
+| Knowledge graph | Graph-Linked capability | `graphifyy==0.9.118` for guarded indexing and `anyio==4.16.0` for the read-only CLI |
 | Browser runtimes | Production diagrams/graphs | `mermaid==11.17.2` with exact scoped `katex==0.18.2` override and locked `dompurify==3.5.0`, `vis-network==10.1.2`, `3d-force-graph==1.80.0` |
 | Browser verification | Rendered conformance | `@playwright/test==1.63.0` and its matching Chromium and WebKit binaries |
 | Design validation | Design-Governed capability | local `@denchco/design-md-validator==0.4.0-denchco.1` from reviewed Google `design.md` `0.4.0` source, built with exact Zod `4.6.6` and `esbuild==0.28.2`; source, licence and dependency proofs under `tools/design-md/` |
@@ -18,11 +18,21 @@ Dependencies are classified so consumers can distinguish required knowledge-form
 | Proposal integration | Optional consumer-to-Standard handoff | Existing Node, Ajv, and YAML dependencies for local record validation and preview generation; a browser and network are used only for an explicitly requested governed-form check/open or registry comparison |
 | MCP integration | Optional | Separately selected read-only GitHub MCP; a dedicated Standard MCP remains deferred until evidence shows an unmet workflow |
 
-## npm and setup-node qualification
+## npm and GitHub Actions qualification
 
 Node 24.22.3 ships npm 11.19.1. The reference uses npm 11.21.3. CI installs it before `npm ci` and checks its version. [SRC-109](docs/sources.md#src-109)
 
 The 24 November registry check found no matching `undici` or `brace-expansion` advisory in npm 11.21.3. It still reported moderate findings for bundled `glob` 13.0.6 and `minimatch` 10.2.5. The setup-node 7.1.0 production lock updates `undici` from 6.27.0 to 6.29.0 and removes the previous `brace-expansion` findings. Its lock still has findings for `undici`, `fast-xml-parser`, `minimatch` and `smol-toml`. Package-version matches do not establish whether a workflow invokes the affected code. Review new upstream releases for these residual findings. [SRC-109](docs/sources.md#src-109)
+
+The 2 December comparison counted distinct npm registry advisories per tool. All counts use the same observation date. [SRC-120](docs/sources.md#src-120)
+
+| Inventory | rc.19 | PR #73 |
+|---|---:|---:|
+| Packages shipped inside the npm CLI | 39 | 22 |
+| Setup Node production lock | 21 | 10 |
+| Dependency Review production lock | 38 | 11 |
+
+The npm findings cover tar, glob and minimatch. Setup Node adds one moderate smol-toml match. Both Dependency Review versions lock cross-spawn 7.0.6. Its critical advisory requires Windows. The Standard runs the action on Ubuntu 24.04. The package comparisons do not establish whether the workflows call other affected code. The Standard audits its own JavaScript and Python dependencies separately. [SRC-120](docs/sources.md#src-120)
 
 ## Repeatable reference build
 
@@ -111,7 +121,7 @@ The exception applies to Mermaid's public `renderToString` calls. Fixtures cover
 
 Migration requires the exact direct pin, scoped override, frozen lock, runtime builder, entry point and matching fixtures together. Run `npm ci`, rebuild runtime and graph assets, inspect their dependency evidence, and run complete verification. A lock-only replacement does not carry this compatibility contract. Other consumer pins remain separately authorised.
 
-The Graphify reference adapter uses exact `graphifyy==0.9.118`. The first patched release for `GHSA-pcc4-rvhr-2pr8` was `0.9.70`. Indexing must use `scripts/graphify-update.py` through `npm run graph:update`. The wrapper rejects unsupported preprocessed Fortran inputs and corpus symlinks, checks the installed API boundary, and disables external preprocessing during extraction. Direct indexing commands bypass this qualified boundary. Read-only queries of the generated graph remain available.
+The Graphify reference adapter uses exact `graphifyy==0.9.118`. The first patched release for `GHSA-pcc4-rvhr-2pr8` was `0.9.70`. Indexing must use `scripts/graphify-update.py` through `npm run graph:update`. The wrapper rejects unsupported preprocessed Fortran inputs and corpus symlinks, checks the installed API boundary, and disables external preprocessing during extraction. Direct indexing commands bypass this qualified boundary. Graphify 0.9.118 imports AnyIO for the read-only `query`, `path` and `explain` commands. The frozen reference stack supplies this dependency directly. The graph check runs all three commands against a generated fixture.
 
 Upstream fixed a Windows credential disclosure in `0.9.115` when indexing an untrusted repository. The selected `0.9.118` also updates the extraction cache format. Rebuild the derived graph and check schema identities after upgrading. [SRC-108](docs/sources.md#src-108)
 

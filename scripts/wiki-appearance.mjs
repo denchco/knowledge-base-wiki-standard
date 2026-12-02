@@ -94,6 +94,28 @@ function checkPair(foreground, backgrounds, ratio, name) {
   }
 }
 
+function headerControls(seed, headerSurface) {
+  // Preserve hue or a neutral seed. Reduce chroma as each state approaches
+  // white and leave room at the top of the gamut for three distinct tones.
+  const chromas = [Math.min(seed.c * 0.65, 0.12), Math.min(seed.c * 0.72, 0.13), Math.min(seed.c * 0.8, 0.14)];
+  const fillsAt = restLightness => chromas.map((c, state) => tone(seed, restLightness - 0.035 * state, c));
+  const restLightness = Math.min(0.955, Math.max(0.85, seed.l + 0.13));
+  let fills = fillsAt(restLightness);
+  if (fills.some(fill => contrastRatio(fill, headerSurface) < 1.1)) {
+    // On an already pale header, use three slightly darker tints. Checking the
+    // rounded sRGB output keeps the surface distinguishable even for near-white.
+    const shade = Math.min(seed.l - 0.045, 0.93);
+    fills = chromas.map((c, state) => readableTone(seed, shade - 0.035 * state, [headerSurface], 1.1, -1, c));
+  }
+  const [headerControlSurface, headerHover, headerPressed] = fills;
+  const headerControlText = readableTone(seed, 0.22, fills, 4.5, -1, Math.min(seed.c, 0.035));
+  return {
+    headerSurface, headerControlSurface, headerControlText,
+    headerHover, headerHoverText: headerControlText, headerPressed, headerPressedText: headerControlText,
+    headerSelected: headerControlSurface, headerSelectedText: headerControlText,
+  };
+}
+
 /** Role colours are final six-digit sRGB hex; seed.h is in radians. */
 export function deriveAppearance(value) {
   const config = validateAppearanceConfig(value);
@@ -121,7 +143,8 @@ export function deriveAppearance(value) {
     border: readableTone(seed, 0.61, lightSurfaces, 3, -1, neutral),
     focus: lightAccents[1], focusContrast: "#ffffff",
     headerBackground: config.accent, headerText: brandInk,
-    selectedBackground: config.accent, selectedText: brandInk,
+    selectedBackground: readableTone(seed, 0.92, [lightBackground, lightSurface], 1.2, -1, Math.min(seed.c, 0.035)),
+    selectedText: lightAccents[1],
     questionBackground, questionText: lightAccents[0], questionBorder: lightAccents[0],
     tableHeader: questionBackground,
   };
@@ -140,36 +163,26 @@ export function deriveAppearance(value) {
     border: readableTone(seed, 0.62, darkSurfaces, 3, 1, neutral),
     focus: darkAccents[1], focusContrast: darkBackground,
     headerBackground: config.accent, headerText: brandInk,
-    selectedBackground: config.accent, selectedText: brandInk,
+    selectedBackground: readableTone(seed, 0.35, [darkBackground, darkSurface], 1.2, 1, Math.min(seed.c, 0.035)),
+    selectedText: darkAccents[1],
     questionBackground: darkQuestion, questionText: darkAccents[0], questionBorder: darkAccents[0],
     tableHeader: darkQuestion,
   };
   dark.tableText = dark.text;
+  const controls = headerControls(seed, config.accent);
   for (const [name, palette] of Object.entries({ light, dark })) {
+    Object.assign(palette, controls);
     palette.accentTransparent = alpha(palette.accent, 10);
     palette.accentTransparentStrong = alpha(palette.accent, 16);
-    // Header branding stays exact. Control surfaces are opaque and remain
-    // readable with the same ink, including dark or saturated brand seeds.
-    const surfaceDirection = contrastRatio(palette.headerText, "#ffffff")
-      >= contrastRatio(palette.headerText, "#000000") ? 1 : -1;
-    palette.headerSurface = palette.headerBackground;
-    palette.headerControlSurface = readableTone(seed,
-      Math.max(0, Math.min(1, seed.l + surfaceDirection * 0.06)),
-      [palette.headerText], 4.5, surfaceDirection);
-    palette.headerSelected = readableTone(seed,
-      Math.max(0, Math.min(1, seed.l - surfaceDirection * 0.06)),
-      [palette.headerText], 4.5, surfaceDirection);
-    palette.headerSelectedText = palette.headerText;
-    palette.headerHover = name === "light" ? "#aaa08d" : "#948774";
-    palette.headerHoverText = name === "light" ? "#29251f" : "#201c17";
     const surfaces = [palette.background, palette.surface, palette.questionBackground];
     for (const role of ["accent", "accentDark", "accentDarker", "accentVisited", "text", "muted"]) checkPair(palette[role], surfaces, 4.5, `${name}.${role}`);
     for (const role of ["accentLight", "border", "focus"]) checkPair(palette[role], surfaces, 3, `${name}.${role}`);
     for (const role of ["accent", "accentDark", "accentDarker"]) checkPair(palette.accentContrast, [palette[role]], 4.5, `${name}.${role} button text`);
     checkPair(palette.headerText, [palette.headerBackground], 4.5, `${name} header text`);
-    checkPair(palette.headerText, [palette.headerControlSurface], 4.5, `${name} header control text`);
-    checkPair(palette.headerSelectedText, [palette.headerSelected], 4.5, `${name} selected header text`);
+    checkPair(palette.headerControlText, [palette.headerControlSurface], 4.5, `${name} header control text`);
+    checkPair(palette.headerPressedText, [palette.headerPressed], 4.5, `${name} pressed header text`);
     checkPair(palette.headerHoverText, [palette.headerHover], 4.5, `${name} header hover text`);
+    checkPair(palette.selectedBackground, [palette.background, palette.surface], 1.2, `${name} navigation tint`);
     checkPair(palette.selectedText, [palette.selectedBackground], 4.5, `${name} selected text`);
     Object.freeze(palette);
   }
@@ -187,11 +200,6 @@ body[data-md-color-primary],
 body[data-md-color-accent],
 body[data-md-color-scheme] {
 ${declarations(light)}
-  --layout-width-control-rest-color: var(--header-text);
-  --layout-width-control-hover-color: var(--header-hover-text);
-  --layout-width-control-selected-color: var(--header-selected-text);
-  --layout-width-control-hover-background: var(--header-hover);
-  --layout-width-control-selected-background: var(--header-selected);
   --md-primary-fg-color: var(--primary);
   --md-primary-fg-color--light: var(--accent-light);
   --md-primary-fg-color--dark: var(--accent-dark);
@@ -216,9 +224,7 @@ ${declarations(dark)}
 .md-header .md-header__topic {
   color: var(--header-text);
 }
-.layout-width-toggle[aria-pressed="true"] { box-shadow: inset 0 -2px 0 currentColor; }
-.md-nav--primary .md-nav__item--active > .md-nav__link,
-.md-nav--primary .md-nav__item .md-nav__link--active,
+.md-nav--primary a.md-nav__link[aria-current="page"],
 .md-nav--secondary .md-nav__link--active {
   background-color: var(--selected-background);
   color: var(--selected-text);

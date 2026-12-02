@@ -20,18 +20,22 @@ colors:
   surface: "#ffffff"
   headerSurface: "#ffffff"
   headerText: "#1f2933"
-  headerControlSurface: "#edf2f5"
-  headerHover: "#aaa08d"
-  headerHoverText: "#29251f"
-  headerSelected: "#d9e7f0"
-  headerSelectedText: "#1f2933"
+  headerControlSurface: "#e8f1f6"
+  headerControlText: "#1f2933"
+  selectedBackground: "#d9e7f0"
+  headerHover: "#d9e7f0"
+  headerHoverText: "#1f2933"
+  headerPressed: "#c7dce9"
+  headerPressedText: "#1f2933"
   darkHeaderSurface: "#18242a"
   darkHeaderText: "#e5eef1"
-  darkHeaderControlSurface: "#293740"
-  darkHeaderHover: "#948774"
-  darkHeaderHoverText: "#201c17"
-  darkHeaderSelected: "#344854"
-  darkHeaderSelectedText: "#e5eef1"
+  darkHeaderControlSurface: "#253640"
+  darkHeaderControlText: "#e5eef1"
+  darkSelectedBackground: "#344854"
+  darkHeaderHover: "#304451"
+  darkHeaderHoverText: "#e5eef1"
+  darkHeaderPressed: "#3a5060"
+  darkHeaderPressedText: "#e5eef1"
   tableHeader: "#d9e7f0"
   link: "#004d80"
   conditional: "#a15c00"
@@ -125,7 +129,7 @@ components:
     textColor: "{colors.text}"
   navigation-active:
     textColor: "{colors.accentDark}"
-    backgroundColor: "{colors.tableHeader}"
+    backgroundColor: "{colors.selectedBackground}"
   button-primary:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.surface}"
@@ -144,22 +148,22 @@ components:
     backgroundColor: "{colors.accentLight}"
   header-control:
     backgroundColor: "{colors.headerControlSurface}"
-    textColor: "{colors.headerText}"
+    textColor: "{colors.headerControlText}"
   header-control-hover:
     backgroundColor: "{colors.headerHover}"
     textColor: "{colors.headerHoverText}"
-  header-control-selected:
-    backgroundColor: "{colors.headerSelected}"
-    textColor: "{colors.headerSelectedText}"
+  header-control-pressed:
+    backgroundColor: "{colors.headerPressed}"
+    textColor: "{colors.headerPressedText}"
   dark-header-control:
     backgroundColor: "{colors.darkHeaderControlSurface}"
-    textColor: "{colors.darkHeaderText}"
+    textColor: "{colors.darkHeaderControlText}"
   dark-header-control-hover:
     backgroundColor: "{colors.darkHeaderHover}"
     textColor: "{colors.darkHeaderHoverText}"
-  dark-header-control-selected:
-    backgroundColor: "{colors.darkHeaderSelected}"
-    textColor: "{colors.darkHeaderSelectedText}"
+  dark-header-control-pressed:
+    backgroundColor: "{colors.darkHeaderPressed}"
+    textColor: "{colors.darkHeaderPressedText}"
   header:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
@@ -194,7 +198,7 @@ components:
     textColor: "{colors.darkText}"
   dark-navigation-active:
     textColor: "{colors.darkAccentDark}"
-    backgroundColor: "{colors.darkAccentLightest}"
+    backgroundColor: "{colors.darkSelectedBackground}"
   dark-button-primary:
     backgroundColor: "{colors.darkAccent}"
     textColor: "{colors.darkAccentContrast}"
@@ -271,7 +275,9 @@ The candidate `DKBWS-DESIGN-002` contract is the default reference header for ne
 
 Search, Wide, the native appearance actions, and visible mobile menu/search actions share `headerControlHeight: 1.6rem` and `headerControlRadius: .4rem`. Icon-only controls remain square. Keep logos outside that control treatment. Preserve the renderer's hidden-label and responsive visibility rules; a centring rule must not force hidden labels to display.
 
-Use `headerSurface`, `headerText`, `headerControlSurface`, `headerHover`, `headerHoverText`, `headerSelected` and `headerSelectedText` as semantic roles, with corresponding dark roles. Rest, hover and selected backgrounds are opaque. The configured generator derives readable rest and selected colours from each Wiki's own brand. Both adapters use light hover `#aaa08d` with `#29251f`, and dark hover `#948774` with `#201c17`. Hover takes precedence over selected Wide. Switch each foreground/background pair together without a colour crossfade. Search's magnifier and shortcut badge remain readable in every state.
+The header keeps the Wiki’s configured brand colour in both appearances. Use a light tint of that colour for the controls. Keep grey seeds neutral. Use a shade of the same colour when a seed near white leaves too little room for a visible tint. Search, Wide, the appearance switch and the mobile actions share the same resting, hover and pointer-down roles. Use the reference blue family for an unconfigured Wiki. The Search shortcut follows its control’s current fill and ink. A bold label and `aria-pressed="true"` identify selected Wide.
+
+Use a borderless surface for each header action, including selected Wide. The visible label or icon identifies the control. Set all four border widths to zero. Keep the surface free of outline, stripe and shadow in pointer states. Show a separate outline on keyboard focus. Text and the Search shortcut need 4.5:1 contrast against the fill. Meaningful icons need 3:1 against the fill and the focus indicator needs 3:1 against its adjacent surface.
 
 Centre each icon-only control's actual SVG on both axes within `.5` CSS pixels of its control, independently of the SVG's size. Keep Wide's icon/text group centred with its SVG aligned vertically. Retain native appearance radios and preference storage. Mobile menu/search labels retain native toggle behaviour and gain keyboard access without duplicate navigation listeners. Preserve visible focus, Enter/Space operation, search, width selection, appearance switching, reload and navigation persistence.
 
@@ -280,7 +286,7 @@ Verify Chromium and WebKit independently. Cover light/dark, desktop/mobile, Stan
 ## Content And Navigation
 
 - Use one governing question and answer-first routes when the topic is a decision, comparison, compliance, purchase, build, migration, or operational interpretation.
-- Mark every displayed governing-question callout as `governing-question`; render both its inline-start rail and all question text in the active accent colour at every supported viewport. When the Wiki declares one canonical question, use that governed component for every verbatim repetition in its bounded reader set. Keep paraphrases and unrelated quotations neutral.
+- Mark every displayed governing-question callout as `governing-question`; render both its inline-start rail and all question text in the active accent colour at every supported viewport. Give the question paragraph equal space inside all four border edges. The reference style uses `.6rem` padding and zero paragraph margin. Preserve the inset when text wraps. When the Wiki declares one canonical question, use that governed component for every verbatim repetition in its bounded reader set. Keep paraphrases and unrelated quotations neutral.
 - Keep entry pages concise and route to canonical detail.
 - Use square list markers aligned to the body-text rail, restrained sequential navigation, contextual links, and stable source-row anchors.
 - Render registered source citations as numeric superscripts: `SRC-002` displays as `002` with its leading zeroes preserved. Each number is an independently focusable native link to its exact source-register row, with the full identity in its accessible name. Adjacent citations use comma-and-space separators in authored order; compact ranges retain their displayed endpoints. Preserve canonical Markdown, explanatory notes and full source-register row identities. Keep visible keyboard focus and active-theme contrast; reject the former bracket presentation unless an explicit scoped deviation applies.
@@ -293,7 +299,7 @@ Verify Chromium and WebKit independently. Cover light/dark, desktop/mobile, Stan
 - When Human, Agent, and Graph surfaces are all shown, use three separately labelled sibling boxes, each reached directly from canonical knowledge. Where verification follows, each path rejoins it. Their visual separation does not make them separate canonical corpora or evidence authorities.
 - No connector may intersect a node label or cluster title, and nodes may not overlap. Prefer cluster-free flows on narrow content rails; use a subgraph only when nesting is itself material and rendered checks prove its title and contents remain clear.
 - Canonical diagrams preserve accessible titles/descriptions and material path order while fitting the content rail at desktop, tablet, and mobile widths. The diagram surface is centred within the content rail whenever its intrinsic width fits. Contained scrolling is a downstream fallback, not a simplification target. After labels have been shortened and the exact bounded 40px three-product node spacing applied, the branch may exceed the 390px reference content rail by no more than 60px; safe centring falls back to start alignment for the oversized surface, the pane opens at its horizontal centre, and no page overflow is created.
-- The unconfigured production header retains its restrained surface/text treatment. The configured adapter keeps the exact brand colour on the header and selected navigation. Header controls use opaque semantic rest and selected surfaces with contrasting text. Both adapters share the brown hover pairs below; those interaction colours do not replace the Wiki's branding.
+- The unconfigured header uses the reference blue control family. The configured header keeps the exact brand colour and derives its control states from that brand. Both sidebars use the same scheme-specific selection tint and bold current text.
 - Mermaid `11.17.2` with qualified KaTeX `0.18.2`, vis-network `10.1.2`, and 3d-force-graph `1.80.0` are local
   production dependencies. `prepare:runtime` publishes their browser bundles
   before Zensical starts, and `mermaid-adapter.js` injects
@@ -335,6 +341,6 @@ The example accent belongs to the originating consumer. Light appearance and Wid
 
 Run `npm run prepare:appearance` before the renderer. The command writes only generated assets under `docs/assets/appearance/` and `zensical.appearance.toml`. Build from that generated configuration. The live-config preparer uses it too. Keep these paths ignored and listed as derived outputs in verification. Do not edit generated colours or reorder native palettes by hand.
 
-The shared module preserves the exact accent on visible header and selected-navigation surfaces. It derives matching OKLCH colour roles, reducing chroma only when sRGB requires it, then checks contrast after rounding to the final hex values. Dark inputs receive a readable light question-panel tint. Graph publication reads the same configuration. Native Zensical still owns appearance storage, and saved reader choices take precedence over configured initial settings. Preserve the canonical palette order because Zensical saves a radio index. The generator selects the fresh default with native `media = "all"` and `media = "not all"`, independent of the operating-system theme. It never reorders radios or writes preference storage. The width control retains its existing storage key and uses the configured fallback when storage is missing, invalid or unavailable.
+The shared module preserves the exact accent on the header and derives a separate navigation selection tint. It derives matching OKLCH colour roles, reducing chroma only when sRGB requires it, then checks contrast after rounding to the final hex values. Dark inputs receive a readable light question-panel tint. Graph publication reads the same configuration. Native Zensical still owns appearance storage, and saved reader choices take precedence over configured initial settings. Preserve the canonical palette order because Zensical saves a radio index. The generator selects the fresh default with native `media = "all"` and `media = "not all"`, independent of the operating-system theme. It never reorders radios or writes preference storage. The width control retains its existing storage key and uses the configured fallback when storage is missing, invalid or unavailable.
 
 The unit fixtures cover pale, dark, saturated and neutral inputs, invalid configuration, deterministic output, final-colour contrast and native configuration generation. The browser fixtures build real pinned Zensical pages. They cover light/wide and dark/standard defaults, native saved preferences before adoption and after default changes, visible brand surfaces and 390px containment. Existing consumers must carry the complete adapter closure and verify their own content before adopting it.

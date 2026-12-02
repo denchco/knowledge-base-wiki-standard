@@ -7,9 +7,39 @@ status: draft
 
 # Research and change log
 
+## 2026-12-02 — Dependency and renderer PR refresh
+
+PR #73 incorporates the rc.19 header controls and governing-question checks. The existing graph update tests passed on Graphify 0.9.118, but its read-only commands failed in a frozen install. The candidate pins AnyIO 4.16.0 and exercises `query`, `path` and `explain` on a generated graph. [SRC-119](sources.md#src-119)
+
+The dependency contract records the advisory comparison for the npm distribution and both action locks. Manual approval remains pending. [SRC-120](sources.md#src-120)
+
+## 2026-12-02 — Immutable rc.19 publication
+
+The owner approved the borderless header controls in PR #76. The reviewed head was `ab5fef5f77d23269ef933a0eb40eebfecc66527a`. Immutable release `v0.1.0-rc.19` contains the change at `19047846e68804800abde94f936cf979117a6b75`. Post-merge Verify run `46862758422` passed on that commit. [SRC-118](sources.md#src-118)
+
+The release uses the configured accent to derive the header control tones. Identifying text, icons and keyboard focus retain their own contrast checks. All five downloaded release assets matched their reviewed digests. [SRC-118](sources.md#src-118)
+
+## 2026-12-02 — Header colours across Wiki palettes
+
+The earlier green and red headers paired each brand with a pale tint of its own colour. [SRC-116](sources.md#src-116) On a bright header, rc.18 could instead produce dark buttons to reach its fill contrast target. The owner approved the revision with borderless controls. Each Wiki keeps its seed. The visible text and icons identify the actions, and a separate focus ring shows which control has keyboard focus. The contributor guidance asks future proposals to show how a change works beyond the originating Wiki. See the [migration and verification steps](reference/header-controls-migration.md#reproducing-a-configured-accent).
+
+## 2026-11-25 — Tonal header controls proposal
+
+A review of a branded header found that the dark control fills drew attention away from the header itself. The first proposal used related tonal fills and a permanent border. The 2 December revision removed that border. The [migration guide](reference/header-controls-migration.md) describes the revised checks.
+
+## 2026-11-25 — Immutable rc.18 publication
+
+The owner approved PR #70 for the shared header controls and current navigation, and PR #74 for governing-question spacing. Immutable release `v0.1.0-rc.18` contains both at `f89a16fa7c17a9dd9ba4e8624c19246caf257555`. Post-merge Verify run `45414836276` passed on that revision. [SRC-115](sources.md#src-115)
+
+Chromium and WebKit checked the header interactions and measured the question on desktop and mobile. The spacing check includes wrapped text and rejects a missing inset, unequal insets and a paragraph margin that changes the measurement. The five assets downloaded from the release matched the reviewed files. [SRC-115](sources.md#src-115)
+
 ## 2026-11-24 — Mermaid sanitizer update
 
 The candidate selects DOMPurify `3.5.0` for the Mermaid browser bundle. The Wiki adapter uses Mermaid’s strict mode and does not enable `SAFE_FOR_TEMPLATES`. The package, frozen lock, build inputs and embedded implementation must agree. [SRC-110](sources.md#src-110)
+
+## 2026-11-23 — Header controls and current navigation
+
+The proposed reference treatment separates the header actions from their surrounding surface and gives both sidebars a common current-item style. The header actions share three accent-family states. A bold label marks selected Wide without changing its resting fill or edges. Browser checks measure the control boundary independently of the text and keyboard focus. See the [migration guide](reference/header-controls-migration.md).
 
 ## 2026-11-22 — Hosted Python dependency updates
 

@@ -6,6 +6,7 @@ license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
   "graphifyy==0.9.118",
+  "anyio==4.16.0",
   "zensical==0.1.3",
 ]
 

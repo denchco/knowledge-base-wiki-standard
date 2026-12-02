@@ -322,11 +322,14 @@ function buildReceipt(provenance) {
       command: "npm run check:browser",
       exitCode: 0,
       evidence: [
+        evidence("question-inset-browser", "browser-test", "Desktop and mobile inner-edge measurements and wrapped-text and defect fixtures in Chromium and WebKit.", "scripts/governing-question-browser.mjs"),
         evidence("browser-contract", "browser-test", "Built-output HTTP, local-runtime, responsive, diagram, and 2D/3D checks.", "scripts/runtime-browser-contract.playwright.js"),
       ],
       results: [
         result("DKBWS-HUMAN-001", ["http", "browser-navigation"], ["browser-contract"], "The Human Wiki returned HTTP 200 and remained usable at tested viewports, including status-free navigation with accessible page links and section controls, and contained scrolling for a representative wide mobile table."),
-        result("DKBWS-HUMAN-002", ["browser-presentation"], ["browser-contract"], "The governing-question marker rendered its rail and text in the resolved active accent at desktop and mobile widths while an ordinary quotation remained neutral."),
+        ...((manifest.deviations ?? []).some(deviation => deviation?.requirement === "DKBWS-HUMAN-002" && deviation?.status === "not-applicable") ? [] : [
+          result("DKBWS-HUMAN-002", ["browser-presentation", "browser-question-insets"], ["browser-contract", "question-inset-browser"], "The governing-question rail and text used the active accent while ordinary quotes remained neutral. Chromium and WebKit measured all four inner edges at desktop and mobile widths and rejected defective spacing."),
+        ]),
         result("DKBWS-HUMAN-004", ["browser-repetitions"], ["browser-contract"], "Every exact canonical-question repetition route rendered the same governed text and passed the desktop/mobile accent, neutral-quotation, and containment checks."),
         result("DKBWS-LINK-002", ["browser-citations"], ["browser-contract"], "Browser checks inspect every citation-bearing reader route and every citation at desktop and mobile widths for numeric superscripts, accessible identities, native keyboard focusability, exact-row target URLs and containment. A representative Tab/Enter journey proves the visible focus ring and arrival at the matching source-register row."),
         result("DKBWS-DESIGN-001", ["browser-layout"], ["browser-contract"], "Ordinary entry and architecture Mermaid diagrams retained renderer-default node treatment and passed desktop, tablet, mobile, collision, and accessibility checks."),
@@ -355,9 +358,9 @@ function buildReceipt(provenance) {
       exitCode: 0,
       evidence: [
         evidence("header-browser-contract", "browser-test", "Real-renderer header geometry, opaque state colours, actual SVG alignment, accessible controls and preference checks in Chromium and WebKit.", "scripts/header-browser-contract.mjs"),
-        evidence("header-browser-result", "browser-test", "Current engine and viewport matrix with independent header assertions and generic captures.", "output/verification/header/contract.json"),
+        evidence("header-browser-result", "browser-test", "Current engine and viewport matrix with rendered palette, focus, borderless state and geometry measurements.", "output/verification/header/contract.json"),
       ],
-      results: [result("DKBWS-DESIGN-002", ["browser-chromium", "browser-webkit", "browser-header-interaction", "browser-header-reflow"], ["header-browser-contract", "header-browser-result"], "Both browser engines passed the declared light/dark, desktop/mobile, Standard/Wide, zoom/reflow, navigation and reload header matrix.")],
+      results: [result("DKBWS-DESIGN-002", ["browser-chromium", "browser-webkit", "browser-header-interaction", "browser-header-reflow", "browser-header-surface", "browser-header-tones"], ["header-browser-contract", "header-browser-result"], "Chromium and WebKit checked the light/dark and desktop/mobile palette matrix, seed hue and neutral tones, keyboard focus against its surround, and legible labels and icons on borderless controls in every state. Geometry, navigation, reload and zoom/reflow checks passed.")],
     },
     {
       id: "canonical-input-mutation",

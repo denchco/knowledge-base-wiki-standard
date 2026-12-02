@@ -19,6 +19,10 @@ status: draft
 10. Inspect Git and Jujutsu state.
 11. Before the development turn ends, record all persistent changes from that turn in a JJ commit and prepare a reviewable Git change. Disclose failed or unrun required checks in the commit and final response; never leave turn changes only in the working copy because they were judged insufficiently “substantive.” Do not create an empty commit when the turn changed no persistent files.
 
+## Reference appearance changes
+
+Use the [header and navigation migration guide](../reference/header-controls-migration.md) when changing a control or sidebar selection. Check that the actions have borderless surfaces and remain recognisable. Measure text and icons against their active fill, and keyboard focus against its surrounding surface. Test rest, hover, pointer-down and keyboard focus separately. Exercise a page change and a scroll change so the visible and announced current links agree.
+
 ## New prose
 
 Read the mapped `AUTHORING.md` and [writing policy](../spec/writing-style.md) before new original English Wiki prose. Use the ASD-STE100-inspired 80% default as a pragmatic preference. Review changed passages for clear actions, consistent terms and preserved meaning. Keep exact source text, identifiers, required wording and governing-question repetitions intact. Record material exceptions and unreviewed limits honestly.
@@ -44,7 +48,7 @@ Static checks prove that the policy reaches new setups and shared instructions. 
 
 - When one canonical governing question is declared, map its authoritative source and maintain a finite `reader_sources` set in the manifest capability contract.
 - Run the exact-text repetition lint after editing any bounded reader source. Every verbatim repetition uses the same governed callout; paraphrases, unrelated quotations, and historical/source records outside the bounded set remain ordinary content.
-- Run the built-output browser contract across every discovered repetition route at desktop and mobile widths. A subject-empty or question-free Wiki records `DKBWS-HUMAN-004` as not applicable and does not manufacture a callout.
+- Run the built-output browser contract across every discovered repetition route at desktop and mobile widths. Measure all four gaps inside the border and include a wrapped mobile question. If the Wiki has no marked question, record `DKBWS-HUMAN-002` as not applicable. If it declares no canonical question, record `DKBWS-HUMAN-004` as not applicable.
 
 ## Consumer-derived proposals
 

@@ -5,21 +5,25 @@ import path from "node:path";
 import { spawn, execFileSync } from "node:child_process";
 import { chromium, webkit } from "@playwright/test";
 import { rendererVersion } from "./check-zensical-runtime.mjs";
+import { deriveAppearance, renderAppearanceCss } from "./wiki-appearance.mjs";
 import { buildHeaderFixture } from "./header-browser-fixture.mjs";
-import { inspectHeaderControls, contrastRatio } from "./header-browser-contract.mjs";
+import { assertHeaderSnapshot, measureHeader, inspectHeaderControls, inspectPressedActions, contrastRatio, checkBrandTones, tabTo, assertFocus } from "./header-browser-contract.mjs";
 
 const root = process.cwd(), output = path.join(root, "output/verification/header");
 const palette = 'form[data-md-component="palette"]';
 const widthKey = "denchco-kb-wiki-layout-width";
-const tabNavigationKeys = new WeakMap();
 const fixtures = [
   { name: "unconfigured", config: null },
   { name: "pale-brand", config: { schemaVersion: "1.0", accent: "#e1efdd", appearance: "light", width: "wide" } },
   { name: "blue-brand", config: { schemaVersion: "1.0", accent: "#005ea8", appearance: "dark", width: "standard" } },
+  ...Object.entries({ gold: "#de9e28", red: "#b03a3e", forest: "#32541c", saturated: "#0000ff", white: "#ffffff", black: "#000000" })
+    .map(([name, accent]) => ({ name, coloursOnly: true, config: { schemaVersion: "1.0", accent, appearance: "light", width: "wide" } })),
 ];
+const edgeSeeds = ["#777778", "#242526", "#fefdfd", "#ffff00", "#00ff00", "#212972"];
+const configured = fixtures.filter(fixture => fixture.config);
 const report = {
   schemaVersion: "1.0", ok: false, requirement: "DKBWS-DESIGN-002", renderer: `zensical-${rendererVersion}`,
-  engines: {}, cases: [], negativeCases: [], screenshots: [], expectedMatrixCases: 96,
+  engines: {}, cases: [], paletteCases: [], edgePaletteCases: [], paletteDefects: [], navigation: [], negativeCases: [], screenshots: [], expectedMatrixCases: 96,
   zoomScope: "Browser-rendered CSS layout zoom at 200%, root text sizing at 200%, and 320 CSS-pixel reflow (400%-equivalent width from 1280). Native browser-chrome zoom UI and OS magnifiers are not automated by this contract.",
 };
 let activePage, failure;
@@ -56,6 +60,34 @@ try {
             for (const scheme of ["default", "slate"]) {
               await page.setViewportSize({ width: 1440, height: 1000 });
               await selectScheme(page, scheme);
+              if (fixture.config) {
+                // Check rendered colours independently of the generator. The general geometry,
+                // zoom, navigation and keyboard matrix is shared across these palettes.
+                await setWidth(page, fixture.config.width);
+                for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+                  await page.setViewportSize(viewport);
+                  await ready(page, scheme, fixture.config.width);
+                  const label = `${engine}/${fixture.name}/${scheme}/${viewport.width}`;
+                  const { snapshot, contrast, hovered } = await inspectHeaderControls(page, { scheme, label });
+                  const tones = await checkBrandTones(page, snapshot, fixture.config.accent, label);
+                  const pressed = await inspectPressedActions(page, { scheme, label });
+                  const search = viewport.width < 960 ? '.md-header label[for="__search"]' : ".md-search__button";
+                  await tabTo(page, search);
+                  const focus = await assertFocus(page, search);
+                  report.paletteCases.push({ engine, fixture: fixture.name, scheme, viewport, tones, contrast, hovered, pressed, focus });
+                }
+                if (fixture === configured[0] && scheme === "default") {
+                  const wrongHue = await page.addStyleTag({ content: "body { --header-hover: #ffbacc !important }" });
+                  try {
+                    const snapshot = await measureHeader(page);
+                    await assert.rejects(checkBrandTones(page, snapshot, fixture.config.accent, "foreign hue"), /brand hue/);
+                    report.paletteDefects.push({ engine, name: "foreign-hover-hue", rejected: true });
+                  } finally { await wrongHue.evaluate(element => element.remove()); }
+                }
+              }
+              if (fixture.coloursOnly) continue;
+              await page.setViewportSize({ width: 1440, height: 1000 });
+              report.navigation.push(await inspectCurrentNavigation(page, engine, fixture.name, scheme));
               for (const width of ["standard", "wide"]) {
                 await page.setViewportSize({ width: 1440, height: 1000 });
                 await setWidth(page, width);
@@ -65,6 +97,7 @@ try {
                   const label = `${engine}/${fixture.name}/${scheme}/${width}/${viewport.name}`;
                   console.log(`Header browser: ${label}`);
                   const controls = await inspectHeaderControls(page, { scheme, label, artworkSizes: true });
+                  controls.pressed = await inspectPressedActions(page, { scheme, label });
                   await assertVisibility(page, viewport.width);
                   const expectedBrand = fixture.config?.accent;
                   if (expectedBrand) assert.equal(controls.snapshot.tokens["header-surface"], hexRgb(expectedBrand), `${label}: exact consumer brand must remain on header`);
@@ -99,6 +132,24 @@ try {
             if (fixture.name === "unconfigured") {
               await page.setViewportSize({ width: 1440, height: 1000 }); await selectScheme(page, "default"); await setWidth(page, "wide");
               report.negativeCases.push(...await negativeJourneys(page, engine));
+              // Exercise 8-bit hue rounding on the same renderer without rebuilding
+              // navigation and replaying the complete keyboard matrix for every shade.
+              for (const scheme of ["default", "slate"]) {
+                await selectScheme(page, scheme);
+                await page.mouse.move(0, 200);
+                await page.waitForFunction(() => !document.querySelector(".md-header :hover"));
+                for (const accent of edgeSeeds) {
+                  const appearance = deriveAppearance({ schemaVersion: "1.0", accent, appearance: "light", width: "wide" });
+                  const style = await page.addStyleTag({ content: renderAppearanceCss(appearance) });
+                  try {
+                    const label = `${engine}/${accent}/${scheme}`;
+                    const snapshot = await measureHeader(page);
+                    const contrast = assertHeaderSnapshot(snapshot, { scheme, label });
+                    const tones = await checkBrandTones(page, snapshot, accent, label);
+                    report.edgePaletteCases.push({ engine, scheme, accent, tones, contrast });
+                  } finally { await style.evaluate(element => element.remove()); }
+                }
+              }
             }
             assert.deepEqual(errors, [], `${engine}/${fixture.name}: browser errors`);
             assert.deepEqual(external, [], `${engine}/${fixture.name}: fixtures must not request external resources`);
@@ -114,7 +165,11 @@ try {
   }
   assert.deepEqual(Object.keys(report.engines).sort(), ["chromium", "webkit"], "Both browser engines must finish");
   assert.equal(report.cases.length, 96, "Every fixture, appearance, width, viewport and zoom case must finish");
-  assert.equal(report.negativeCases.length, 16, "Both engines must refuse every rendered defect");
+  assert.equal(report.paletteCases.length, configured.length * 8, "Each configured seed must pass both engines, themes and viewport classes");
+  assert.equal(report.edgePaletteCases.length, edgeSeeds.length * 4, "Both engines and appearances must accept quantized edge colours");
+  assert.equal(report.paletteDefects.length, 2, "Both engines must reject a foreign hue");
+  assert.equal(report.navigation.length, 12, "Both menus must pass for every engine, appearance and adapter");
+  assert.equal(report.negativeCases.length, 44, "Both engines must refuse every rendered defect");
   assert.equal(report.screenshots.length, 8, "Generic screenshots must cover both engines, appearances and device classes");
   report.completedMatrixCases = report.cases.length;
   report.ok = true;
@@ -126,7 +181,7 @@ try {
   fs.writeFileSync(path.join(output, "contract.json"), `${JSON.stringify(report, null, 2)}\n`);
 }
 if (failure) { console.error(`Header browser contract failed: ${failure.message}`); process.exitCode = 1; }
-else console.log(`Header browser contract passed: Chromium and WebKit; ${report.cases.length} matrix cases, ${report.negativeCases.length} defect refusals, ${report.screenshots.length} generic screenshots.`);
+else console.log(`Header browser contract passed: Chromium and WebKit; ${report.cases.length} matrix cases, ${report.paletteCases.length} palette cases, ${report.edgePaletteCases.length} edge-colour cases, ${report.negativeCases.length + report.paletteDefects.length} defect refusals, ${report.screenshots.length} generic screenshots.`);
 
 function hexRgb(hex) { return `rgb(${hex.slice(1).match(/../g).map(value => parseInt(value, 16)).join(", ")})`; }
 async function ready(page, scheme, width) {
@@ -153,34 +208,9 @@ async function assertVisibility(page, viewport) {
   assert.equal(await page.locator('.md-header label[for="__search"]').isVisible(), mobile, "Native mobile Search visibility");
   assert.equal(await page.locator('.md-header label[for="__drawer"]').isVisible(), viewport < 1220, "Native menu breakpoint remains intact");
 }
-async function tabTo(page, selector) {
-  // WebKit on macOS follows the reader's keyboard-navigation preference.
-  // Option+Tab is the native full-control traversal alternative. Do not change
-  // OS preferences or inject tabindex into native controls for the test.
-  const keys = tabNavigationKeys.has(page) ? [tabNavigationKeys.get(page)] :
-    page.context().browser().browserType().name() === "webkit" && process.platform === "darwin" ? ["Tab", "Alt+Tab"] : ["Tab"];
-  for (const key of keys) {
-    await page.locator(".md-skip").focus();
-    for (let index = 0; index < 24; index++) {
-      await page.keyboard.press(key);
-      if (await page.locator(selector).evaluateAll(elements => elements.includes(document.activeElement))) { tabNavigationKeys.set(page, key); return; }
-    }
-  }
-  throw new Error(`Keyboard Tab cannot reach ${selector}`);
-}
-async function assertFocus(page, selector) {
-  const result = await page.locator(selector).evaluate(element => {
-    const target = element.matches("input.md-option") ? [...element.form.querySelectorAll("label")].find(label => !label.hidden && getComputedStyle(label).display !== "none") : element;
-    const style = getComputedStyle(target), header = getComputedStyle(document.querySelector(".md-header"));
-    return { focused: document.activeElement === element, style: style.outlineStyle, width: parseFloat(style.outlineWidth), color: style.outlineColor, header: header.backgroundColor };
-  });
-  assert.ok(result.focused && result.style !== "none" && result.width >= 2, `Visible keyboard focus required for ${selector}`);
-  assert.ok(contrastRatio(result.color, result.header) >= 3, `Keyboard focus boundary must contrast with header for ${selector}`);
-  return result;
-}
 async function keyboardJourney(page, scheme, width, viewport) {
   const mobile = viewport < 960, focus = [];
-  await tabTo(page, `${palette} input:checked`);
+  const tabNavigationKey = await tabTo(page, `${palette} input:checked`);
   focus.push(await assertFocus(page, `${palette} input:checked`));
   // Traverse toward the other radio; WebKit does not wrap past the last item.
   await page.keyboard.press(scheme === "default" ? "ArrowRight" : "ArrowLeft");
@@ -227,7 +257,7 @@ async function keyboardJourney(page, scheme, width, viewport) {
   await page.waitForURL("**/second/"); await ready(page, scheme, width);
   await page.getByRole("link", { name: "Return to the reference", exact: true }).click();
   await page.waitForURL(url => url.pathname === "/"); await ready(page, scheme, width);
-  return { tabReachable: true, tabNavigationKey: tabNavigationKeys.get(page), visibleFocus: focus, nativeAppearanceArrows: true, widthKeyboard: !mobile, mobileActionsKeyboard: mobile, searchKeyboard: true, searchResultKeyboardNavigation: true };
+  return { tabReachable: true, tabNavigationKey, visibleFocus: focus, nativeAppearanceArrows: true, widthKeyboard: !mobile, mobileActionsKeyboard: mobile, searchKeyboard: true, searchResultKeyboardNavigation: true };
 }
 async function zoomJourney(page, scheme, width, label) {
   await page.evaluate(() => document.documentElement.style.zoom = "2");
@@ -235,6 +265,7 @@ async function zoomJourney(page, scheme, width, label) {
   try {
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
     layout = await inspectHeaderControls(page, { scheme, label: `${label}/CSS-layout-zoom-200%`, artworkSizes: true });
+    layout.pressed = await inspectPressedActions(page, { scheme, label: `${label}/layout-zoom-200%` });
     assert.equal(layout.snapshot.zoom, 2, "The layout zoom probe must really scale the page");
   } finally { await page.evaluate(() => document.documentElement.style.removeProperty("zoom")); }
   const original = await page.locator("html").evaluate(element => parseFloat(getComputedStyle(element).fontSize));
@@ -242,13 +273,65 @@ async function zoomJourney(page, scheme, width, label) {
   let text;
   try {
     text = await inspectHeaderControls(page, { scheme, label: `${label}/text-sizing-200%`, artworkSizes: true });
+    text.pressed = await inspectPressedActions(page, { scheme, label: `${label}/text-sizing-200%` });
     assert.equal(text.snapshot.rem, original * 2, "The text sizing probe must really double rem units");
   } finally { await page.locator("html").evaluate(element => element.style.removeProperty("font-size")); }
   await ready(page, scheme, width);
   return { cssLayoutZoom: layout, textSizing: text, nativeBrowserChromeZoom: "not-automated" };
 }
+async function inspectCurrentNavigation(page, engine, fixture, scheme) {
+  const primary = page.locator('.md-nav--primary a[aria-current="page"]');
+  const outline = page.locator('.md-sidebar--secondary nav');
+  const current = outline.locator('a[aria-current="location"]');
+  const section = id => page.locator(`.md-content h2[id="${id}"]`);
+  // Even the short generic fixture must have enough space for native scroll tracking.
+  const spacing = await page.addStyleTag({ content: ".md-content h2 + p { min-height: 100vh }" });
+  try {
+    for (const id of ["reader-choices", "saved-settings"]) {
+      await section(id).evaluate(element => element.scrollIntoView());
+      await outline.locator(`a[href$="#${id}"][aria-current="location"]`).waitFor();
+      assert.equal(await current.count(), 1, "Expose exactly one current heading per outline");
+    }
+    const controls = [];
+    for (const link of [primary, current]) {
+      const style = await link.evaluate(element => {
+        const computed = getComputedStyle(element);
+        let parent = element.parentElement;
+        while (parent && getComputedStyle(parent).backgroundColor === "rgba(0, 0, 0, 0)") parent = parent.parentElement;
+        return { fill: computed.backgroundColor, ink: computed.color, surround: getComputedStyle(parent).backgroundColor,
+          weight: Number(computed.fontWeight), leadingBorder: parseFloat(computed.borderInlineStartWidth), shadow: computed.boxShadow };
+      });
+      assert.ok(contrastRatio(style.fill, style.surround) >= 1.2, "Current navigation fill must be distinguishable on the sidebar");
+      assert.ok(contrastRatio(style.ink, style.fill) >= 4.5, "Current navigation text contrast");
+      assert.ok(style.weight >= 700 && style.leadingBorder === 0 && style.shadow === "none", "Current navigation must be bold and free of a leading rail");
+      controls.push(style);
+    }
+    assert.equal(controls[0].fill, controls[1].fill, "Both current navigation links share a tint");
+    assert.equal(controls[0].ink, controls[1].ink, "Both current navigation links share text colour");
+    await page.getByRole("link", { name: "Read the architecture page", exact: true }).click();
+    await page.locator('.md-content h1').filter({ hasText: "Architecture" }).waitFor();
+    assert.equal((await primary.innerText()).trim(), "Architecture");
+    await section("layout-settings").evaluate(element => element.scrollIntoView());
+    await outline.locator('a[href$="#layout-settings"][aria-current="location"]').waitFor();
+    await page.getByRole("link", { name: "Return to the reference", exact: true }).click();
+    await section("reader-choices").waitFor();
+    assert.equal((await primary.innerText()).trim(), "Reference");
+    return { engine, fixture, scheme, controls };
+  } finally {
+    await spacing.evaluate(element => element.remove());
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
+}
+
 async function negativeJourneys(page, engine) {
   const probes = [
+    ["rest-border", ".md-search__button { border: 1px solid black!important }", /borderless/],
+    ["hover-border", ".layout-width-toggle:hover { border:1px solid black!important }", /borderless/],
+    ["partial-appearance-border", ".md-header__option label { border-inline-end: 1px solid black!important }", /borderless/],
+    ["selected-border", ".layout-width-toggle[aria-pressed=true] { border:1px solid transparent!important }", /borderless/],
+    ["idle-outline", ".md-search__button { outline:1px solid black!important }", /only keyboard focus/],
+    ["shadow-ring", ".md-header__option label { box-shadow:0 0 0 1px black!important }", /shadow/],
+    ["unreadable-artwork", ".md-header__option svg * { fill:none!important; stroke:var(--header-control-surface)!important }", /icon artwork/],
     ["unequal-height", ".layout-width-toggle { height:1.5rem!important; }", /height/],
     ["wrong-radius", ".layout-width-toggle { border-radius:0!important; }", /rounding/],
     ["translucent-rest", ".layout-width-toggle { background-color:rgba(0,0,0,.5)!important; }", /opaque/],
@@ -256,7 +339,9 @@ async function negativeJourneys(page, engine) {
     ["revealed-native-label", ".md-header label[hidden] { display:block!important; }", /native.*(?:visible|hidden)/],
     ["unreadable-shortcut", ".md-search__button::after { color:var(--header-control-surface)!important; }", /shortcut/],
     ["colour-crossfade", ".layout-width-toggle { transition:color .2s,background-color .2s!important; }", /crossfade/],
-    ["wrong-hover", ".layout-width-toggle:hover { background-color:#ff0000!important; }", /brown hover/],
+    ["stripe-on-wide", ".layout-width-toggle[aria-pressed=true] { box-shadow:inset 0 -2px white!important }", /stripe/],
+    ["shortcut-stuck-at-rest", ".md-search__button:hover::after { background:var(--header-control-surface)!important }", /shortcut surface/],
+    ["wrong-hover", ".layout-width-toggle:hover { background-color:#ff0000!important; }", /accent hover/],
   ];
   const results = [];
   for (const [name, css, expected] of probes) {
@@ -265,6 +350,31 @@ async function negativeJourneys(page, engine) {
     finally { await style.evaluate(element => element.remove()); }
     results.push({ engine, name, rejected: true });
   }
+  for (const [name, css, expected] of [
+    ["current-page-rail", '.md-nav a[aria-current="page"] { border-inline-start: 3px solid!important }', /leading rail/],
+    ["current-outline-tint", '.md-nav a[aria-current="location"] { background:var(--background)!important }', /distinguishable/],
+  ]) {
+    const style = await page.addStyleTag({ content: css });
+    try { await assert.rejects(() => inspectCurrentNavigation(page, engine, "negative", "default"), expected); }
+    finally { await style.evaluate(element => element.remove()); }
+    results.push({ engine, name, rejected: true });
+  }
+  await assert.rejects(() => inspectPressedActions(page, {
+    scheme: "default", label: `${engine}/negative/frozen-pointer-colour`,
+    searchDefect: ".md-search__button:active { background:var(--header-hover)!important }",
+  }), /pointer-down surface/);
+  results.push({ engine, name: "frozen-pointer-colour", rejected: true });
+  await assert.rejects(() => inspectPressedActions(page, {
+    scheme: "default", label: `${engine}/negative/pressed-border`,
+    searchDefect: ".md-search__button:active { border:1px solid black!important }",
+  }), /borderless/);
+  results.push({ engine, name: "pressed-border", rejected: true });
+  const invisibleFocus = await page.addStyleTag({ content: ".md-search__button { outline:none!important }" });
+  try {
+    await tabTo(page, ".md-search__button");
+    await assert.rejects(assertFocus(page, ".md-search__button"), /Visible external focus ring/);
+    results.push({ engine, name: "invisible-keyboard-focus", rejected: true });
+  } finally { await invisibleFocus.evaluate(element => element.remove()); }
   await inspectHeaderControls(page, { scheme: "default", label: `${engine}/negative-restored`, hover: false });
   return results;
 }

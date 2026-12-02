@@ -58,9 +58,9 @@ test("pale brand survives verbatim and its darker shades preserve the requested 
   for (const palette of [result.light, result.dark]) {
     assert.equal(palette.brandAccent, config.accent);
     assert.equal(palette.headerBackground, config.accent);
-    assert.equal(palette.selectedBackground, config.accent);
+    assert.ok(contrast(palette.selectedBackground, palette.background) >= 1.2);
     assert.ok(contrast(palette.headerText, config.accent) >= 4.5);
-    assert.ok(contrast(palette.selectedText, config.accent) >= 4.5);
+    assert.ok(contrast(palette.selectedText, palette.selectedBackground) >= 4.5);
     assert.equal(palette.questionText, palette.accent);
     assert.equal(palette.questionBorder, palette.accent);
   }
@@ -70,7 +70,7 @@ test("pale brand survives verbatim and its darker shades preserve the requested 
 });
 
 test("quantized saturated, dark, neutral and generated seeds retain contrast", () => {
-  const seeds = new Set(["#000000", "#ffffff", "#ff0000", "#00ff00", "#0000ff", "#ffff00", "#00ffff", "#ff00ff", "#005ea8", "#777777", "#010101"]);
+  const seeds = new Set(["#000000", "#ffffff", "#ff0000", "#00ff00", "#0000ff", "#ffff00", "#00ffff", "#ff00ff", "#005ea8", "#32541c", "#de9e28", "#b03a3e", "#78208c", "#595959", "#5a5a5a", "#777777", "#010101"]);
   for (let index = 0; index < 384; index += 1) seeds.add(`#${((index * 2654435761) >>> 0).toString(16).slice(-6).padStart(6, "0")}`);
   for (const accent of seeds) {
     const result = deriveAppearance({ ...config, accent });
@@ -88,22 +88,59 @@ test("quantized saturated, dark, neutral and generated seeds retain contrast", (
       }
       assert.equal(palette.headerBackground, accent);
       assert.equal(palette.headerSurface, accent);
-      assert.equal(palette.selectedBackground, accent);
+      for (const surface of [palette.background, palette.surface]) assert.ok(contrast(palette.selectedBackground, surface) >= 1.2);
+      assert.ok(contrast(palette.selectedText, palette.selectedBackground) >= 4.5);
+
+      for (const fill of [palette.headerControlSurface, palette.headerHover, palette.headerPressed]) {
+        assert.ok(contrast(fill, accent) >= 1.1, `${accent} ${name} distinguishable colour against the header`);
+      }
       assert.ok(contrast(palette.headerText, accent) >= 4.5);
-      assert.ok(contrast(palette.headerText, palette.headerControlSurface) >= 4.5,
+      assert.ok(contrast(palette.headerControlText, palette.headerControlSurface) >= 4.5,
         `${accent} ${name} header rest text`);
-      assert.ok(contrast(palette.headerSelectedText, palette.headerSelected) >= 4.5,
+      assert.ok(contrast(palette.headerPressedText, palette.headerPressed) >= 4.5,
         `${accent} ${name} header selected text`);
       assert.ok(contrast(palette.headerHoverText, palette.headerHover) >= 4.5,
         `${accent} ${name} header hover text`);
-      assert.deepEqual([palette.headerHover, palette.headerHoverText], name === "light"
-        ? ["#aaa08d", "#29251f"] : ["#948774", "#201c17"],
-      `${accent} ${name} must keep the shared brown hover independent of branding`);
+      assert.equal(new Set([palette.headerControlSurface, palette.headerHover, palette.headerPressed]).size, 3, `${accent}: interaction states must remain distinct`);
       for (const button of [palette.accent, palette.accentDark, palette.accentDarker]) assert.ok(contrast(palette.accentContrast, button) >= 4.5);
     }
   }
   assert.equal(contrastRatio("#000000", "#ffffff"), 21);
   assert.equal(contrastRatio("#ffffff", "#ffffff"), 1);
+});
+
+test("all three control fills use a light tone of the configured colour or a neutral shade", () => {
+  const families = [
+    ["#32541c", 1], ["#b03a3e", 0], ["#de9e28", 0], ["#005ea8", 2],
+    ["#0000ff", 2], ["#78208c", 2], ["#000000", null], ["#777777", null], ["#ffffff", null],
+  ];
+  for (const [accent, dominant] of families) {
+    const { light, dark } = deriveAppearance({ ...config, accent });
+    for (const palette of [light, dark]) {
+      const fills = [palette.headerControlSurface, palette.headerHover, palette.headerPressed];
+      const brightness = fills.map(fill => contrast(fill, "#000000"));
+      assert.ok(brightness[0] > brightness[1] && brightness[1] > brightness[2], `${accent}: ordered light tones`);
+      for (const fill of fills) {
+        const channels = fill.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+        if (dominant === null) assert.equal(new Set(channels).size, 1, `${accent}: keep achromatic controls`);
+        else {
+          assert.equal(Math.max(...channels), channels[dominant], `${accent}: retain the dominant brand channel`);
+          assert.ok(Math.max(...channels) - Math.min(...channels) >= 15, `${accent}: retain visible colour`);
+        }
+        if (accent !== "#ffffff") assert.ok(contrast(fill, "#000000") > contrast(accent, "#000000"), `${fill}: lighter than ${accent}`);
+      }
+    }
+  }
+});
+
+test("very light neutral seeds produce discernible neighbouring tints", () => {
+  for (const accent of ["#fdfdfd", "#fefdfd", "#ffffff"]) {
+    const { light } = deriveAppearance({ ...config, accent });
+    for (const fill of [light.headerControlSurface, light.headerHover, light.headerPressed]) {
+      assert.ok(contrast(accent, fill) >= 1.1);
+      assert.ok(contrast(fill, "#000000") >= 10);
+    }
+  }
 });
 
 test("dark seeds receive a readable question tint without replacing visible brand surfaces", () => {
@@ -130,10 +167,7 @@ test("generated values are deterministic and do not mutate caller configuration"
   assert.equal((css.match(/^  --md-primary-bg-color:/gm) || []).length, 1);
   assert.match(css, /--brand-accent: #e1efdd;/);
   assert.match(css, /--header-surface: #e1efdd;/);
-  assert.match(css, /--layout-width-control-hover-color: var\(--header-hover-text\);/);
-  assert.match(css, /--layout-width-control-hover-background: var\(--header-hover\);/);
-  assert.match(css, /--layout-width-control-selected-background: var\(--header-selected\);/);
-  assert.doesNotMatch(css, /--layout-width-control-(?:hover|selected)-background:\s*transparent/);
+  assert.ok(css.includes(`--header-control-surface: ${first.light.headerControlSurface};`));
   assert.doesNotMatch(css, /\.md-search__button\s*\{\s*background-color:\s*transparent/);
   assert.match(css, /background-color: var\(--selected-background\)/);
   assert.match(css, /blockquote\.governing-question > p\s*\{\s*color: var\(--question-text\)/);
