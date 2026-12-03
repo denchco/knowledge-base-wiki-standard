@@ -7,6 +7,12 @@ status: draft
 
 # Research and change log
 
+## 2026-12-03 — Immutable rc.20 publication
+
+The owner approved PR #73 at `0ad27cf5a8d445978228509b9f0d7ca9d8587cda`. GitHub merged that revision into `main` at `5bb12f777719eb83a865833801516c46321908ff`. Post-merge Verify run `47123957597` passed on the merge commit. The immutable rc.20 tag resolves to that commit. All five downloaded release assets matched their published SHA-256 digests. [SRC-121](sources.md#src-121)
+
+The release includes the frozen AnyIO dependency for read-only Graphify commands, DOMPurify 3.5.0 in the Mermaid runtime and Zensical 0.1.3 with UI 0.0.43. The 2 December comparison records the remaining advisory matches in npm and the GitHub Actions dependencies. [SRC-119](sources.md#src-119), [SRC-120](sources.md#src-120)
+
 ## 2026-12-02 — Dependency and renderer PR refresh
 
 PR #73 incorporates the rc.19 header controls and governing-question checks. The existing graph update tests passed on Graphify 0.9.118, but its read-only commands failed in a frozen install. The candidate pins AnyIO 4.16.0 and exercises `query`, `path` and `explain` on a generated graph. [SRC-119](sources.md#src-119)

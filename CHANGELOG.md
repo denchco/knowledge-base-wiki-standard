@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased — security tooling and renderer
+## v0.1.0-rc.20 — 2026-12-03
+
+Immutable rc.20 releases the tooling and renderer updates in PR #73. [SRC-121](docs/sources.md#src-121)
+
+### Security tooling and renderer
 
 - Install npm 11.21.3 explicitly with Node 24.22.3 and pin setup-node 7.1.0. Run the version check before the frozen project install. [SRC-109](docs/sources.md#src-109)
 - Build Mermaid `11.17.2` with DOMPurify `3.5.0` and KaTeX `0.18.2`. Carry the exact package pin, frozen lock and runtime identity checks together. [SRC-110](docs/sources.md#src-110)
