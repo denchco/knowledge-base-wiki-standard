@@ -17,7 +17,7 @@ status: draft
 | Writing policy | ASD-STE100-inspired 80% default under `DKBWS-PROMPT-001`, carried by the mapped authoring policy, prompt, starter and shared instructions; prospective application, protected content and no computed compliance claim |
 | Operational LLM Wiki | Implemented with shared Codex/Claude authority, read order, maintenance, Graphify fallback, completion/cycle guards, and canonical live-URL response navigation |
 | Manifest and stable requirements | Implemented candidate with machine schemas, stable diagnostics, and explicit proof-obligation accounting for every requirement inherited from the selected profile; missing required evidence prevents a complete PASS |
-| Dependency contract | The candidate uses Node 24.22.3 with npm 11.21.3 and CPython 3.12.16 with uv 0.13.8. It selects Graphify 0.9.118, DOMPurify 3.5.0 and Zensical 0.1.3 with UI 0.0.43. Mermaid 11.17.2 and KaTeX 0.18.2 retain their existing pins. [SRC-108](../sources.md#src-108), [SRC-109](../sources.md#src-109), [SRC-110](../sources.md#src-110), [SRC-111](../sources.md#src-111) |
+| Dependency contract | Immutable rc.20 uses Node 24.22.3 with npm 11.21.3 and CPython 3.12.16 with uv 0.13.8. It selects Graphify 0.9.118, DOMPurify 3.5.0 and Zensical 0.1.3 with UI 0.0.43. Mermaid 11.17.2 and KaTeX 0.18.2 retain their existing pins. [SRC-108](../sources.md#src-108), [SRC-109](../sources.md#src-109), [SRC-110](../sources.md#src-110), [SRC-111](../sources.md#src-111) |
 | Reference sanitizer | Exact DOMPurify `3.5.0` replaces `3.4.18` in the Mermaid runtime. The frozen lock and embedded implementation checks bind the selected version. [SRC-110](../sources.md#src-110) |
 | Prompt/question contract | Canonical prompt plus planning-only initializer, sequential-question contract, completion-first anti-rabbit-hole handoff, and `DKBWS-PROMPT-002` live-Wiki response-link rule implemented |
 | Development-response navigation | Exact `development_response_links: live-wiki` capability, canonical Human Wiki origin, managed root/starter instructions, Markdown/entity-decoded-HTML/plain-GFM detection, and `--managed-live` exact identity plus per-route HTTP checks implemented; the optional trusted Codex Stop adapter supports one corrective continuation; absolute interception remains unclaimed under `STD-VAL-007` |
@@ -35,7 +35,7 @@ status: draft
 | Documentation synchronization | Explicit allowlist, deterministic hashes, isolated snapshot writes, conflict refusal, and clean-commit release order implemented; each documentation release records the exact clean Standard commit |
 | Repository licence | MIT License selected for original code and accompanying documentation; copyright Andrew Dench; third-party terms preserved |
 | Deployment adapter | Consumer-owned and not inherited from the standard/documentation repositories; no standard candidate deployment adapter selected |
-| Public GitHub release | Immutable `v0.1.0-rc.19` resolves to `19047846e68804800abde94f936cf979117a6b75`. Post-merge Verify passed on the published commit. All five downloaded assets matched their reviewed digests. [SRC-118](../sources.md#src-118) |
+| Public GitHub release | Immutable `v0.1.0-rc.20` resolves to `5bb12f777719eb83a865833801516c46321908ff`. Post-merge Verify passed on the released commit. All five downloaded assets matched their published digests. [SRC-121](../sources.md#src-121) |
 | Dedicated MCP | Deferred until CLI/schema stabilization |
 
 The local Zensical service is registered as `denchco-kb-wiki-standard` at `http://127.0.0.1:8017/`; managed health requires every governed registration field, exact LaunchAgent bytes, the loaded job, canonical URL, and `service-identity-v1` marker in addition to HTTP 200. The maintainer-only live gate supplies current evidence and the preview command refuses browser handoff on any mismatch.
@@ -46,9 +46,7 @@ The released Standard implementation extends `DKBWS-PROMPT-001` with development
 
 ## Current bounded priorities
 
-| Proposed update | Why it matters | Done when |
-|---|---|---|
-| Review [Standard PR #73](https://github.com/denchco/knowledge-base-wiki-standard/pull/73) for manual approval. | It updates the CI tooling, graph indexer, embedded sanitizer and renderer. The CI tools still bundle libraries with reported advisories. | The owner reviews the results for the refreshed commit and decides whether to accept it. |
+The owner approved PR #73. The immutable rc.20 release completes the dependency and renderer review. [SRC-121](../sources.md#src-121)
 
 [STD-VAL-008](../validation-queue.md#std-val-008) is blocked on GitHub’s hosted updater. Both 22 November retries failed. The October result below applies to the earlier toolchain. [SRC-106](../sources.md#src-106)
 
@@ -94,4 +92,4 @@ The previous immutable `v0.1.0-rc.5` release remains at `fa805c78dfc9fae77b394e4
 
 Absolute interception of uncaptured responses remains outside the optional Stop continuation adapter. A dedicated Standard MCP remains deferred because the demonstrated workflows are served by repository files, CLI, skill/plugin and optional read-only integrations.
 
-Guide-only acceptance, release and Documentation publication automation remains on the separate to-do list. This candidate uses manual PR approval.
+Guide-only acceptance, release and Documentation publication automation remains on the separate to-do list.
