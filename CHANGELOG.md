@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — security tooling and renderer
+
+- Install npm 11.21.3 explicitly with Node 24.22.3 and pin setup-node 7.1.0. Run the version check before the frozen project install. [SRC-109](docs/sources.md#src-109)
+- Build Mermaid `11.17.2` with DOMPurify `3.5.0` and KaTeX `0.18.2`. Carry the exact package pin, frozen lock and runtime identity checks together. [SRC-110](docs/sources.md#src-110)
+- Update the guarded Graphify indexer to `0.9.118` for the Windows credential disclosure fixed upstream in `0.9.115`. Rebuild derived graph data with the new extraction cache format. [SRC-108](docs/sources.md#src-108) The frozen install includes AnyIO for local graph queries. [SRC-119](docs/sources.md#src-119)
+- Update the renderer and its UI to Zensical 0.1.3 and UI 0.0.43. The static build verifies the native UI bundle against its SHA-256 digest. Carry the frozen Python lock, renderer check and navigation override together when upgrading. [SRC-111](docs/sources.md#src-111)
+- Update dependency-review-action to 5.0.1. Its updated libraries and remaining Undici advisory are recorded in [SRC-112](docs/sources.md#src-112).
+
 ## v0.1.0-rc.19 — 2026-12-02
 
 The immutable release includes the borderless header controls and reusable proposal instructions from PR #76. [SRC-118](docs/sources.md#src-118)

@@ -180,6 +180,23 @@ assert modules[1]._extract_parallel(None, None, None, None, None) is False
             self.assertIn("qualified_example", graph.read_text())
             self.assertNotIn("sample_20", graph.read_text())
 
+            # Exercise the installed read-only CLI against the cached update.
+            graph_before_queries = graph.read_bytes()
+            queries = [
+                (["query", "qualified_example"], "NODE qualified_example()"),
+                (["path", "example.py", "qualified_example"], "Shortest path (1 hops)"),
+                (["explain", "qualified_example"], "Node: qualified_example()"),
+            ]
+            for args, expected in queries:
+                with self.subTest(command=args[0]):
+                    result = subprocess.run(
+                        [sys.executable, "-I", "-B", "-m", "graphify", *args],
+                        cwd=root, capture_output=True, text=True, timeout=30,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertIn(expected, result.stdout)
+                    self.assertEqual(graph.read_bytes(), graph_before_queries)
+
     def test_unisolated_cli_fails_before_graphify_import_or_update(self):
         with corpus() as root:
             result = subprocess.run(
