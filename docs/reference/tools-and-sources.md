@@ -22,7 +22,7 @@ Upstream sources are authoritative only for the formats, ideas, or tools they de
 | Development-response navigation | Configured canonical Human Wiki origin plus `npm run response:links:check -- --base-url <canonical-url> --managed-live` for Markdown, HTML, plain-GFM, exact managed-identity, and per-route HTTP checks; uncaptured pre-send interception still requires a host hook |
 | Reference toolchain | Node.js `24.22.3` with npm `11.21.3`, CPython `3.12.16` and uv `0.13.8`. The maintainer workspace and CI check the same versions. [SRC-093](../sources.md#src-093), [SRC-109](../sources.md#src-109) |
 | Schema URI resolution | Ajv `8.20.0` with locked fast-uri `3.1.9`; six focused compatibility and security fixtures in immutable rc.9 |
-| Python audit cache | pip-audit `2.10.1`, CacheControl `0.14.4`, filelock `4.2.1` and msgpack `1.2.3`; five focused actual-call-path fixtures |
+| Python audit cache | pip-audit `2.10.1`, CacheControl `0.14.4`, filelock `4.3.0` and msgpack `1.2.3`; five focused actual-call-path fixtures |
 | Knowledge graph | [Graphify](https://github.com/Graphify-Labs/graphify) `0.9.118` through the guarded reference command, vis-network `10.1.2`, and 3d-force-graph `1.80.0`. [SRC-108](../sources.md#src-108) |
 | Diagrams | Mermaid `11.17.2` with qualified KaTeX `0.18.2` and DOMPurify `3.5.0`, served locally. [SRC-110](../sources.md#src-110) |
 | Browser proof | [Playwright](https://playwright.dev/docs/intro) with matching pinned Chromium and WebKit for the shared header contract |
