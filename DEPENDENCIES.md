@@ -5,11 +5,11 @@ Dependencies are classified so consumers can distinguish required knowledge-form
 | Class | Required for | Dependencies |
 |---|---|---|
 | Universal | Reading and editing | UTF-8, Markdown, YAML frontmatter, and Git-compatible files; no Jujutsu CLI is required for Portable Core reading |
-| Standard validation | Conformance | Exactly Node.js `24.22.3` and npm `11.21.3`. The `.node-version` file, package engines, npm `engine-strict`, the runtime check and CI enforce the reference. Draft 2020-12 validation uses `ajv==8.20.0` with locked `fast-uri==3.1.9` and `yaml==2.9.0`. |
+| Standard validation | Conformance | Exactly Node.js `24.22.3` and npm `11.21.3`. The `.node-version` file, package engines, npm `engine-strict`, the runtime check and CI enforce the reference. Draft 2020-12 validation uses `ajv==8.20.0` with locked `fast-uri==3.1.9` and `yaml==2.9.1`. |
 | Reference renderer | Human Wiki | Exact CPython `3.12.16` and uv `0.13.8` for the reference build (consumer minimum Python 3.12+), with `zensical==0.1.3` and its locked `zensical-ui==0.0.43`. The installed-lock audit uses `pip-audit==2.10.1`, with CacheControl `0.14.4`, filelock `4.3.0` and msgpack `1.2.3` in its frozen cache dependency chain. |
 | Knowledge graph | Graph-Linked capability | `graphifyy==0.9.118` for guarded indexing and `anyio==4.16.0` for the read-only CLI |
-| Browser runtimes | Production diagrams/graphs | `mermaid==11.17.2` with exact scoped `katex==0.18.2` override and locked `dompurify==3.5.0`, `vis-network==10.1.2`, `3d-force-graph==1.80.0` |
-| Browser verification | Rendered conformance | `@playwright/test==1.63.0` and its matching Chromium and WebKit binaries |
+| Browser runtimes | Production diagrams/graphs | `mermaid==12.4.1` with exact scoped `katex==0.19.1` override and locked `dompurify==3.5.0`, `vis-network==10.1.2`, `3d-force-graph==1.80.1` |
+| Browser verification | Rendered conformance | `@playwright/test==1.65.0` and its matching Chromium and WebKit binaries |
 | Design validation | Design-Governed capability | local `@denchco/design-md-validator==0.4.0-denchco.1` from reviewed Google `design.md` `0.4.0` source, built with exact Zod `4.6.6` and `esbuild==0.28.2`; source, licence and dependency proofs under `tools/design-md/` |
 | Local provenance | Standard Production maintenance workspace | Git 2.41 or newer; exactly `jj==0.45.1` is the reference-qualified Jujutsu CLI; colocated `.git` and `.jj` roots |
 | Persistent macOS runtime | `macos-launchd` adapter | Node.js, `launchctl`; generated user LaunchAgent, no sudo |
@@ -117,7 +117,9 @@ Adapters whose homepage does not contain every representative shape set local-pa
 
 ## Tested renderer compatibility
 
-The reference Mermaid `11.17.2` core uses an exact KaTeX `0.18.2` compatibility exception to its upstream `^0.16.47` range. KaTeX `0.18.2` is the first patched release for `GHSA-238p-pmpm-9mq7`. The direct pin and scoped npm override select one implementation; the bundle alias, runtime version guard, input hashes and SBOM identify the code actually shipped. Mermaid `12.2.0` is not selected by this repair. [SRC-070](docs/sources.md#src-070)
+The candidate pairs Mermaid `12.4.1` with KaTeX `0.19.1`. Mermaid declares KaTeX `^0.18.0`. The scoped override selects one audited math implementation. The bundle must also contain one DOMPurify `3.5.0` implementation. The Wiki adapter keeps the Dagre layout, classic look and content-sized flowchart labels and the former 200 px label wrapping width by default. The reader checks cover mobile overflow, diagram labels, accessible descriptions and mathematical notation. Mermaid 12 requires Safari 17.4 or newer. Upstream requires ES2024 and Node 22.12 or newer. Including the bundled ELK layout engine increased the compressed local runtime from about 0.95 MB to 1.59 MB in the comparison builds. The header tests use the browser’s OKLab axes to measure pale colours. Chromium can omit their hue when it reports OKLCH. The existing hue and contrast limits still apply. The browser checks cover the selected Chromium and WebKit builds. [SRC-125](docs/sources.md#src-125)
+
+The rc.7 Mermaid `11.17.2` core used an exact KaTeX `0.18.2` compatibility exception to its upstream `^0.16.47` range. KaTeX `0.18.2` is the first patched release for `GHSA-238p-pmpm-9mq7`. The direct pin and scoped npm override select one implementation; the bundle alias, runtime version guard, input hashes and SBOM identify the code actually shipped. Mermaid `12.2.0` is not selected by this repair. [SRC-070](docs/sources.md#src-070)
 
 The exception applies to Mermaid's public `renderToString` calls. Fixtures cover its MathML and HTML-plus-MathML output modes, inherited trust/settings and macro rejection, and missing or old dependency evidence. Browser checks exercise native MathML fractions and integrals, accessible descriptions, untrusted commands, local-only requests and desktop/mobile containment. The reference browser qualification does not expand to arbitrary browsers or KaTeX's private APIs.
 
@@ -162,7 +164,7 @@ The candidate is locally reference-qualified with Git `2.50.1` and Jujutsu `0.45
 
 ## Runtime bundle and update evidence
 
-The reference Mermaid runtime uses DOMPurify `3.5.0`, Mermaid `11.17.2` and KaTeX `0.18.2`. The runtime check verifies the exact sanitizer input, package and lock agreement, and the generated bundle and inventory hashes. The older source, bundle and lock fixtures reject `3.4.18`. [SRC-110](docs/sources.md#src-110)
+The reference Mermaid runtime uses DOMPurify `3.5.0`, Mermaid `12.4.1` and KaTeX `0.19.1`. [SRC-125](docs/sources.md#src-125) The runtime check verifies the exact sanitizer input, package and lock agreement, and the generated bundle and inventory hashes. The older source, bundle and lock fixtures reject `3.4.18`. [SRC-110](docs/sources.md#src-110)
 
 The 23 October 2026 sanitizer qualification selects exact DOMPurify `3.4.17`, retaining Mermaid `11.17.2` and KaTeX `0.18.2`. A fresh audit reported three advisories against the former `3.4.16` pin; reviewed affected-version metadata identifies `3.4.17` as patched. The release and npm metadata identify commit `a77a3e78b59f72fa4d1c83f22e121ad9cc7d3575`. Frozen installation changes only DOMPurify; the fresh 23 October npm audit reports zero findings. That result is bounded by the audit database at execution time. [SRC-073](docs/sources.md#src-073), [SRC-074](docs/sources.md#src-074), [SRC-075](docs/sources.md#src-075), [SRC-076](docs/sources.md#src-076)
 

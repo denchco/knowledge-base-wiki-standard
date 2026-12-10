@@ -574,21 +574,21 @@ if (!licence.startsWith("MIT License\n\nCopyright (c) 2026 Andrew Dench")) failu
 if (pkg.license !== "MIT") failures.push(`package licence must be MIT; found ${pkg.license ?? "unlisted"}`);
 const exactNodePins = {
   "@denchco/design-md-validator": "file:tools/design-md",
-  "@playwright/test": "1.63.0",
-  "3d-force-graph": "1.80.0",
+  "@playwright/test": "1.65.0",
+  "3d-force-graph": "1.80.1",
   "ajv": "8.20.0",
   "dompurify": "3.5.0",
   "esbuild": "0.28.2",
-  "katex": "0.18.2",
-  "mermaid": "11.17.2",
+  "katex": "0.19.1",
+  "mermaid": "12.4.1",
   "vis-network": "10.1.2",
-  "yaml": "2.9.0",
+  "yaml": "2.9.1",
 };
 for (const [dependency, expected] of Object.entries(exactNodePins)) {
   const actual = pkg.devDependencies?.[dependency];
   if (actual !== expected) failures.push(`dependency ${dependency} must be exactly ${expected}; found ${actual ?? "unlisted"}`);
 }
-if (pkg.overrides?.["mermaid@11.17.2"]?.katex !== "$katex") failures.push("Mermaid must use the qualified exact KaTeX override");
+if (pkg.overrides?.["mermaid@12.4.1"]?.katex !== "$katex") failures.push("Mermaid must use the qualified exact KaTeX override");
 if (pkg.devDependencies?.wrangler) failures.push("wrangler must remain absent until a deployment adapter is selected");
 if (pkg.devDependencies?.["@google/design.md"]) failures.push("the unqualified bundled design.md executable must not be installed");
 if (pkg.scripts?.["design:lint"] !== "node scripts/design-validator.mjs lint DESIGN.md") failures.push("design:lint must use the qualified source adapter");

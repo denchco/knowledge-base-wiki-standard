@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Update the browser runtime to Mermaid 12.4.1 and KaTeX 0.19.1 under `DKBWS-RUNTIME-001`. Keep Dagre layout, the classic look and content-sized flowchart labels as reference defaults. Adopting Wikis need Safari 17.4 or newer. Carry the adapter, lock, bundle checks and browser tests together. [SRC-125](docs/sources.md#src-125)
+- Select YAML 2.9.1 for validation and the design checker, 3d-force-graph 1.80.1 for graph views, and Playwright 1.65.0 for browser verification. Install the matching Chromium and WebKit binaries with the updated test runner. [SRC-124](docs/sources.md#src-124)
 - Update the Python audit cache to filelock 4.3.0 under `DKBWS-SEC-001`. Carry the frozen Python lock and installed-version check together. [SRC-122](docs/sources.md#src-122)
 - Pin setup-node 7.2.0 and setup-uv 10.4.2 in Verify and the scheduled audit. Carry the workflow and validator pins together. Check the selected uv archive on a cold download and reject an incorrect checksum. [SRC-123](docs/sources.md#src-123)
 

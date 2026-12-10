@@ -115,11 +115,18 @@
   `;
 
   runtime.initialize = options => initialize({
+    // Keep the established layout and look when an author has not chosen one.
+    layout: "dagre",
+    look: "classic",
     ...options,
     securityLevel: "strict",
     htmlLabels: false,
     themeCSS: `${options?.themeCSS || ""}\n${shadowTheme}`,
     flowchart: {
+      // Size short labels to their text so narrow reader panes retain the established layout.
+      minNodeWidth: 0,
+      // Keep the previous label wrapping width unless the caller selects another.
+      wrappingWidth: 200,
       ...options?.flowchart,
       htmlLabels: false,
       subGraphTitleMargin: { top: 4, bottom: 10 },
