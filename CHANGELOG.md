@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Update the Python audit cache to filelock 4.3.0 under `DKBWS-SEC-001`. Carry the frozen Python lock and installed-version check together. [SRC-122](docs/sources.md#src-122)
+- Pin setup-node 7.2.0 and setup-uv 10.4.2 in Verify and the scheduled audit. Carry the workflow and validator pins together. Check the selected uv archive on a cold download and reject an incorrect checksum. [SRC-123](docs/sources.md#src-123)
+
 ## v0.1.0-rc.20 — 2026-12-03
 
 Immutable rc.20 releases the tooling and renderer updates in PR #73. [SRC-121](docs/sources.md#src-121)

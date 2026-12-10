@@ -163,12 +163,12 @@ test("verification and scheduled audits keep each exact runtime pin", () => {
     const setupNode = steps.filter((step) => step.uses?.startsWith("actions/setup-node@"));
     assert(setup.length > 0, name);
     for (const step of setup) {
-      assert.equal(step.uses, "astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d", name);
+      assert.equal(step.uses, "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951", name);
       assert.equal(step.with?.["require-checksums"], true, name);
     }
     assert(setup.every((step) => step.with?.version === "0.13.8" && step.with?.["python-version"] === "3.12.16"), name);
     assert(setupNode.length > 0 && setupNode.every((step) =>
-      step.uses === "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1" && step.with?.["node-version"] === "24.22.3"), name);
+      step.uses === "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce" && step.with?.["node-version"] === "24.22.3"), name);
     const setupIndex = steps.indexOf(setupNode[0]);
     const installNpm = steps.findIndex((step) => step.run === "npm install --global --ignore-scripts --no-audit --no-fund npm@11.21.3");
     const checkNpm = steps.findIndex((step) => step.run === 'test "$(npm --version)" = "11.21.3"');
