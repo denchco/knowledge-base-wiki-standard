@@ -17,7 +17,7 @@ status: draft
 | Writing policy | ASD-STE100-inspired 80% default under `DKBWS-PROMPT-001`, carried by the mapped authoring policy, prompt, starter and shared instructions; prospective application, protected content and no computed compliance claim |
 | Operational LLM Wiki | Implemented with shared Codex/Claude authority, read order, maintenance, Graphify fallback, completion/cycle guards, and canonical live-URL response navigation |
 | Manifest and stable requirements | Implemented candidate with machine schemas, stable diagnostics, and explicit proof-obligation accounting for every requirement inherited from the selected profile; missing required evidence prevents a complete PASS |
-| Dependency contract | Immutable rc.20 uses Node 24.22.3 with npm 11.21.3 and CPython 3.12.16 with uv 0.13.8. It selects Graphify 0.9.118, DOMPurify 3.5.0 and Zensical 0.1.3 with UI 0.0.43. Mermaid 11.17.2 and KaTeX 0.18.2 retain their existing pins. [SRC-108](../sources.md#src-108), [SRC-109](../sources.md#src-109), [SRC-110](../sources.md#src-110), [SRC-111](../sources.md#src-111) |
+| Dependency contract | Immutable rc.21 uses Node 24.22.3 with npm 11.21.3 and CPython 3.12.16 with uv 0.13.8. The frozen environment includes filelock 4.3.0. The browser runtime uses Mermaid 12.4.1, KaTeX 0.19.1 and DOMPurify 3.5.0. It supports Safari 17.4 or later. [SRC-126](../sources.md#src-126) |
 | Reference sanitizer | Exact DOMPurify `3.5.0` replaces `3.4.18` in the Mermaid runtime. The frozen lock and embedded implementation checks bind the selected version. [SRC-110](../sources.md#src-110) |
 | Prompt/question contract | Canonical prompt plus planning-only initializer, sequential-question contract, completion-first anti-rabbit-hole handoff, and `DKBWS-PROMPT-002` live-Wiki response-link rule implemented |
 | Development-response navigation | Exact `development_response_links: live-wiki` capability, canonical Human Wiki origin, managed root/starter instructions, Markdown/entity-decoded-HTML/plain-GFM detection, and `--managed-live` exact identity plus per-route HTTP checks implemented; the optional trusted Codex Stop adapter supports one corrective continuation; absolute interception remains unclaimed under `STD-VAL-007` |
@@ -35,7 +35,7 @@ status: draft
 | Documentation synchronization | Explicit allowlist, deterministic hashes, isolated snapshot writes, conflict refusal, and clean-commit release order implemented; each documentation release records the exact clean Standard commit |
 | Repository licence | MIT License selected for original code and accompanying documentation; copyright Andrew Dench; third-party terms preserved |
 | Deployment adapter | Consumer-owned and not inherited from the standard/documentation repositories; no standard candidate deployment adapter selected |
-| Public GitHub release | Immutable `v0.1.0-rc.20` resolves to `5bb12f777719eb83a865833801516c46321908ff`. Post-merge Verify passed on the released commit. All five downloaded assets matched their published digests. [SRC-121](../sources.md#src-121) |
+| Public GitHub release | Immutable `v0.1.0-rc.21` resolves to `11fd468cd82fdf69942c82bdee0f9bcdea552483`. Post-merge Verify passed on that commit. All five downloaded release assets matched their published digests and passed GitHub release attestation verification. [SRC-126](../sources.md#src-126) |
 | Dedicated MCP | Deferred until CLI/schema stabilization |
 
 The local Zensical service is registered as `denchco-kb-wiki-standard` at `http://127.0.0.1:8017/`; managed health requires every governed registration field, exact LaunchAgent bytes, the loaded job, canonical URL, and `service-identity-v1` marker in addition to HTTP 200. The maintainer-only live gate supplies current evidence and the preview command refuses browser handoff on any mismatch.
@@ -46,11 +46,11 @@ The released Standard implementation extends `DKBWS-PROMPT-001` with development
 
 ## Current bounded priorities
 
-- **Proposed update:** Review the security and browser dependency candidates for release. **Why it matters:** They address the audit findings and update Wiki diagrams and browser checks. **Done when:** The owner records a decision for each verified candidate, including the Safari 17.4 minimum for Mermaid 12. [SRC-122](../sources.md#src-122), [SRC-123](../sources.md#src-123), [SRC-124](../sources.md#src-124), [SRC-125](../sources.md#src-125)
+The owner approved both security and renderer PRs in the Standard and Documentation repositories. Immutable rc.21 includes the Standard changes. [SRC-126](../sources.md#src-126)
 
 The owner approved PR #73. The immutable rc.20 release completes the dependency and renderer review. [SRC-121](../sources.md#src-121)
 
-[STD-VAL-008](../validation-queue.md#std-val-008) is blocked on GitHub’s hosted updater. Both 22 November retries failed. The October result below applies to the earlier toolchain. [SRC-106](../sources.md#src-106)
+[STD-VAL-008](../validation-queue.md#std-val-008) remains open. On 6 December, both weekly hosted jobs supplied uv 0.13.7 and failed to update Graphify and Zensical. Closure requires a successful root uv run in each repository with uv 0.13.8 or later. [SRC-127](../sources.md#src-127)
 
 The owner approved PR #64 and authorised rc.16 publication and Documentation adoption. The Standard release is published and `STD-VAL-016` is resolved. The completed approval item is closed. [SRC-104](../sources.md#src-104)
 
@@ -79,7 +79,7 @@ The [reader-defaults migration](../reference/reader-defaults-migration.md) cover
 
 | Parked work | `blocked_by` | `reopen_when` | `last_checked` |
 |---|---|---|---|
-| Hosted Python dependency updates ([STD-VAL-008](../validation-queue.md#std-val-008)) | GitHub’s updater supplies uv 0.13.7. Both repositories require at least 0.13.8. | A compatible hosted image or version-selection feature is available. Retry both root uv jobs and check their lock-resolution logs. | 2026-11-22 |
+| Hosted Python dependency updates ([STD-VAL-008](../validation-queue.md#std-val-008)) | GitHub supplied uv 0.13.7 in both weekly jobs on 6 December. The repositories require at least 0.13.8. | Check both weekly root uv jobs when GitHub supplies a compatible version. Record both successful lock resolutions before closure. [SRC-127](../sources.md#src-127) | 2026-12-10 |
 | Consumer adoption of the released header and spacing changes | Each Wiki needs an adoption decision and local checks. | A target owner authorises the update and its Wiki can verify the revised controls. | 2026-12-02 |
 
 The [three-contribution intake review](proposal-intake-review.md) confirms the immutable origins, exact payloads and acceptance scope. The owner authorised completing intake and acceptance, approved all three exact payloads, and delegated their final governed-form submission. The originating records now contain those approvals. Issues #32, #33 and #34 exactly match those payloads. The [acceptance publication](https://github.com/denchco/knowledge-base-wiki-standard/pull/35) merged at `c836eb7184cb836193b229f68fe487e70e3e3bfc` with decision `b0b5e8021a5a93feb767e486699ec7c524955da6`: numeric citations are preferred; appearance configuration and content-first handoffs are reusable. All three consumer records reconciled with the published acceptance registry before rc.6 publication. Their issue-linkage and acceptance phases remain separate commits. The later Standard ledger records rc.6 inclusion, while the untouched originating records still show release pending and adoption not considered. Their earlier reconciliation does not prove they are current against the new release ledger. This scoped delegation does not change the general manual-submission rule. Completed technical reviews are not repeated as separate priorities.

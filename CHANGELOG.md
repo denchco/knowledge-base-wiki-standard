@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## v0.1.0-rc.21 — 2026-12-10
+
+Immutable rc.21 includes the security toolchain update from PR #81 and the renderer update from PR #82. [SRC-126](docs/sources.md#src-126)
+
+### Security tooling and browser runtime
 
 - Update the browser runtime to Mermaid 12.4.1 and KaTeX 0.19.1 under `DKBWS-RUNTIME-001`. Keep Dagre layout, the classic look and content-sized flowchart labels as reference defaults. Adopting Wikis need Safari 17.4 or newer. Carry the adapter, lock, bundle checks and browser tests together. [SRC-125](docs/sources.md#src-125)
 - Select YAML 2.9.1 for validation and the design checker, 3d-force-graph 1.80.1 for graph views, and Playwright 1.65.0 for browser verification. Install the matching Chromium and WebKit binaries with the updated test runner. [SRC-124](docs/sources.md#src-124)
