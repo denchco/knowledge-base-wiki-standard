@@ -7,6 +7,12 @@ status: draft
 
 # Research and change log
 
+## 2026-12-10 — Immutable rc.21 publication
+
+The owner approved security PR #81 at `81d9b74fa420a335a1e4378f60de138280b0fc54` and renderer PR #82 at `e1345991e99d8a5b294825d4aca437049b1f7cc5`. GitHub merged #81 at `031182bfd439381f13a88d15f4085d9221f97a66`. The refreshed #82 head kept the approved file tree and merged at `11fd468cd82fdf69942c82bdee0f9bcdea552483`. Post-merge Verify run `48583215489` passed on that commit. [SRC-126](sources.md#src-126)
+
+GitHub published the immutable tag for that commit. All five downloaded assets matched their recorded digests and passed GitHub release attestation verification. The macOS and Linux installer checks accepted the official uv archive and rejected the incorrect checksum. The renderer passed the Chromium and WebKit checks with Safari 17.4 as the supported minimum. [SRC-123](sources.md#src-123), [SRC-125](sources.md#src-125), [SRC-126](sources.md#src-126)
+
 ## 2026-12-03 — Immutable rc.20 publication
 
 The owner approved PR #73 at `0ad27cf5a8d445978228509b9f0d7ca9d8587cda`. GitHub merged that revision into `main` at `5bb12f777719eb83a865833801516c46321908ff`. Post-merge Verify run `47123957597` passed on the merge commit. The immutable rc.20 tag resolves to that commit. All five downloaded release assets matched their published SHA-256 digests. [SRC-121](sources.md#src-121)
