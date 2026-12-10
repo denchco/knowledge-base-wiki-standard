@@ -46,6 +46,8 @@ The released Standard implementation extends `DKBWS-PROMPT-001` with development
 
 ## Current bounded priorities
 
+- **Proposed update:** Review the security and browser dependency candidates for release. **Why it matters:** They address the audit findings and update Wiki diagrams and browser checks. **Done when:** The owner records a decision for each verified candidate, including the Safari 17.4 minimum for Mermaid 12. [SRC-122](../sources.md#src-122), [SRC-123](../sources.md#src-123), [SRC-124](../sources.md#src-124), [SRC-125](../sources.md#src-125)
+
 The owner approved PR #73. The immutable rc.20 release completes the dependency and renderer review. [SRC-121](../sources.md#src-121)
 
 [STD-VAL-008](../validation-queue.md#std-val-008) is blocked on GitHub’s hosted updater. Both 22 November retries failed. The October result below applies to the earlier toolchain. [SRC-106](../sources.md#src-106)

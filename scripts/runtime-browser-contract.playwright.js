@@ -709,6 +709,11 @@ export default async (page, options = {}) => {
       check(layout.edgeCount === expected.edgeCount, `${prefix} must render exactly ${expected.edgeCount} relationships; found ${layout.edgeCount}`);
       check(layout.title === expected.title, `${prefix} must render accessible title "${expected.title}"; found "${layout.title}"`);
       check(layout.description === expected.description, `${prefix} must render the canonical accessible description`);
+      if (expected.contentSizedLabels) {
+        const [shortNode, longNode] = expected.contentSizedLabels.map(label => layout.nodes.find(node => node.label === label));
+        check(shortNode && longNode && shortNode.rect.width + 8 < longNode.rect.width,
+          `${prefix} must size the short node to its label and preserve the mobile diagram width budget`);
+      }
       const sameRankNodes = expected.sameRankLabels.map(label => layout.nodes.find(node => node.label === label)).filter(Boolean);
       check(sameRankNodes.length === expected.sameRankLabels.length, `${prefix} must render distinct ${expected.sameRankLabels.join(", ")} nodes`);
       if (sameRankNodes.length === expected.sameRankLabels.length) {
@@ -986,6 +991,7 @@ export default async (page, options = {}) => {
       "Representative page",
       [{
         nodeLabels: ["Source", "Evidence", "Knowledge", "Human", "Agent", "Graph", "Verification"],
+        contentSizedLabels: ["Graph", "Verification"],
         edgeCount: 8,
         title: "Governed knowledge base system",
         description: "Source material becomes inspectable evidence and maintained knowledge. That knowledge serves separate Human, Agent, and Graph surfaces, whose paths converge on verification.",

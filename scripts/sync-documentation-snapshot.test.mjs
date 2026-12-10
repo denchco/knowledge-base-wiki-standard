@@ -384,6 +384,8 @@ function createFixture(t, { trailingSpaceRepositoryRoots = false } = {}) {
 
 function initialiseGit(repositoryRoot) {
   git(repositoryRoot, ["init", "--quiet"]);
+  // The mutation checks capture .git as well as the working tree.
+  git(repositoryRoot, ["config", "maintenance.auto", "false"]);
   git(repositoryRoot, ["config", "user.name", "Sync Contract Test"]);
   git(repositoryRoot, ["config", "user.email", "sync-contract@example.invalid"]);
   git(repositoryRoot, ["add", "--all"]);

@@ -19,11 +19,15 @@ export async function checkBrandTones(page, snapshot, accent, label) {
     const probe = document.body.appendChild(document.createElement("span"));
     try {
       return colours.map(colour => {
-        probe.style.color = `oklch(from ${colour} l c h)`;
+        // Low-chroma colours can serialize with an omitted OKLCH hue. Use the
+        // browser's OKLab axes to retain its measured hue direction.
+        probe.style.color = `oklab(from ${colour} l a b)`;
         const css = getComputedStyle(probe).color;
-        if (!css.startsWith("oklch(")) throw new Error(`Browser could not measure ${colour} in OKLCH`);
-        const [l, c, h] = css.slice(6, -1).split(/\s+/).map(Number);
-        return { l, c, h };
+        if (!css.startsWith("oklab(")) throw new Error(`Browser could not measure ${colour} in OKLab`);
+        const channels = css.slice(6, -1).trim().split(/\s+/).map(Number);
+        if (channels.length !== 3 || !channels.every(Number.isFinite)) throw new Error(`Invalid OKLab colour: ${css}`);
+        const [l, a, b] = channels;
+        return { l, c: Math.hypot(a, b), h: Math.atan2(b, a) * 180 / Math.PI };
       });
     } finally { probe.remove(); }
   }, [accent, ...surfaces]);

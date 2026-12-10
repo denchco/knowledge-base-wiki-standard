@@ -300,7 +300,7 @@ Verify Chromium and WebKit independently. Cover light/dark, desktop/mobile, Stan
 - No connector may intersect a node label or cluster title, and nodes may not overlap. Prefer cluster-free flows on narrow content rails; use a subgraph only when nesting is itself material and rendered checks prove its title and contents remain clear.
 - Canonical diagrams preserve accessible titles/descriptions and material path order while fitting the content rail at desktop, tablet, and mobile widths. The diagram surface is centred within the content rail whenever its intrinsic width fits. Contained scrolling is a downstream fallback, not a simplification target. After labels have been shortened and the exact bounded 40px three-product node spacing applied, the branch may exceed the 390px reference content rail by no more than 60px; safe centring falls back to start alignment for the oversized surface, the pane opens at its horizontal centre, and no page overflow is created.
 - The unconfigured header uses the reference blue control family. The configured header keeps the exact brand colour and derives its control states from that brand. Both sidebars use the same scheme-specific selection tint and bold current text.
-- Mermaid `11.17.2` with qualified KaTeX `0.18.2`, vis-network `10.1.2`, and 3d-force-graph `1.80.0` are local
+- Mermaid `12.4.1` with qualified KaTeX `0.19.1`, vis-network `10.1.2`, and 3d-force-graph `1.80.1` are local
   production dependencies. `prepare:runtime` publishes their browser bundles
   before Zensical starts, and `mermaid-adapter.js` injects
   the governed radius, text, and line tokens into Zensical's closed diagram
@@ -318,7 +318,7 @@ Verify Chromium and WebKit independently. Cover light/dark, desktop/mobile, Stan
 - Material for MkDocs is absent from this production path; an existing-project compatibility adapter may preserve it without changing the Zensical-first reference.
 - Verification covers strict build, deterministic tokens, generated artifacts,
   Graphify 2D/3D and six relationship layers, local browser runtimes, Playwright
-  `1.63.0` rendered desktop/mobile geometry, pixel checks, controls, overflow,
+  `1.65.0` rendered desktop/mobile geometry, pixel checks, controls, overflow,
   and public-CDN exclusion. Deployment and public HTTP health are separate
   release-adapter gates.
 

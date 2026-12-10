@@ -46,7 +46,7 @@ test("Mermaid is rebuilt from core and includes exactly the locked sanitizer imp
 test("Mermaid resolves one qualified KaTeX implementation with audited input identity", () => {
   const evidence = metadata();
   assert.deepEqual(evidence.mathRenderer, {
-    name: "katex", version: "0.18.2", source: mathPath, overrideFor: "mermaid@11.17.2",
+    name: "katex", version: "0.19.1", source: mathPath, overrideFor: "mermaid@12.4.1",
   });
   const inputs = evidence.inputs.filter(item => item.component === "node_modules/katex");
   assert.deepEqual(inputs.map(item => item.path), [mathPath]);
@@ -200,7 +200,7 @@ test("old KaTeX locks and missing scoped overrides cannot pass runtime qualifica
     fs.writeFileSync(path.join(fixture, "package-lock.json"), JSON.stringify({
       ...lock, packages: { ...lock.packages, "node_modules/katex": { ...lock.packages["node_modules/katex"], version: "0.16.47" } },
     }));
-    await assert.rejects(buildRuntimeAssets(fixture), /katex must be directly pinned and locked at 0.18.2/);
+    await assert.rejects(buildRuntimeAssets(fixture), /katex must be directly pinned and locked at 0.19.1/);
     fs.writeFileSync(path.join(fixture, "package-lock.json"), JSON.stringify(lock));
     delete pkg.overrides;
     fs.writeFileSync(path.join(fixture, "package.json"), JSON.stringify(pkg));
