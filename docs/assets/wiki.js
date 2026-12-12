@@ -282,7 +282,49 @@
     }
   }
 
+  // Focus the renderer wrapper. Focusing the table itself attaches a class
+  // and removes Zensical's table:not([class]) scrolling and cell styles.
+  const tableHints = new WeakMap();
+  const tableObserver = new ResizeObserver(entries => {
+    for (const { target: table } of entries) {
+      const wrapper = table.closest(".md-typeset__table");
+      if (!wrapper) continue;
+      const hint = tableHints.get(table);
+      hint.hidden = table.scrollWidth <= table.clientWidth + 1;
+      if (hint.hidden) {
+        wrapper.removeAttribute("tabindex");
+        wrapper.removeAttribute("aria-describedby");
+      } else {
+        wrapper.tabIndex = 0;
+        wrapper.setAttribute("aria-describedby", hint.id);
+      }
+    }
+  });
+  function observeTables() {
+    tableObserver.disconnect();
+    document.querySelectorAll(".md-content__inner table").forEach((table, index) => {
+      if (!tableHints.has(table)) {
+        const hint = document.createElement("div");
+        hint.className = "table-scroll-hint";
+        hint.id = "wiki-table-hint-" + index;
+        hint.hidden = true;
+        hint.textContent = "↔ Scroll horizontally to see all columns";
+        (table.closest(".md-typeset__scrollwrap") ?? table).before(hint);
+        tableHints.set(table, hint);
+      }
+      tableObserver.observe(table);
+    });
+  }
+  document.addEventListener("keydown", event => {
+    if (!event.target.matches(".md-typeset__table[aria-describedby^='wiki-table-hint-']")) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    const table = event.target.querySelector("table");
+    table.scrollBy({ left: table.clientWidth * (event.key === "ArrowRight" ? .8 : -.8) });
+  });
+
   const boot = () => {
+    observeTables();
     observeContents();
     observeNativePalette();
     observeHeaderActions();

@@ -74,27 +74,26 @@ rounded:
   sm: ".2rem"
   md: ".35rem"
   lg: ".5rem"
-shape:
   componentRadius: ".35rem"
   componentRadiusSmall: ".2rem"
   componentRadiusLarge: ".5rem"
   diagramNodeRadius: "5px"
+  headerControlRadius: ".4rem"
+spacing:
+  compactDataFontSize: ".64rem"
+  diagramTextSize: ".64rem"
   diagramEmphasisLineWidth: "3px"
   diagramLabelMaskWidth: "4px"
   componentBorderWidth: "1px"
   technicalFrameBorderWidth: "1.75px"
   headerTitleContentRailOffset: "8.162rem"
   headerControlHeight: "1.6rem"
-  headerControlRadius: ".4rem"
   sourceRowRailWidth: ".25rem"
   accentRailWidth: ".3rem"
   layoutWidthControlContentRailOffset: "2rem"
   listMarkerIndent: "1.2rem"
   listMarkerSize: "1em"
-  compactDataFontSize: ".64rem"
-  diagramTextSize: ".64rem"
   sequentialMenuRailWidth: "1.5px"
-spacing:
   xs: "4px"
   sm: "8px"
   md: "12px"
@@ -165,8 +164,8 @@ components:
     backgroundColor: "{colors.darkHeaderPressed}"
     textColor: "{colors.darkHeaderPressedText}"
   header:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.text}"
+    backgroundColor: "{colors.headerSurface}"
+    textColor: "{colors.headerText}"
   search-button:
     backgroundColor: "{colors.background}"
     textColor: "{colors.text}"
@@ -215,9 +214,12 @@ components:
     backgroundColor: "{colors.darkBorder}"
   dark-diagram-boundary:
     backgroundColor: "{colors.darkAccentLight}"
-  dark-header:
+  dark-panel:
     backgroundColor: "{colors.darkSurface}"
     textColor: "{colors.darkText}"
+  dark-header:
+    backgroundColor: "{colors.darkHeaderSurface}"
+    textColor: "{colors.darkHeaderText}"
   dark-search-button:
     backgroundColor: "{colors.darkBackground}"
     textColor: "{colors.darkText}"

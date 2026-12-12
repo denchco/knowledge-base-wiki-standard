@@ -44,12 +44,35 @@ export function authorityMarkdownFiles(root = process.cwd()) {
   return new Set([...candidates].filter(file => existsSync(path.join(root, file))));
 }
 
+// Only a first-column identity with its own second-column anchor defines a
+// source. Other tables, mentions in notes and examples never create sources.
+export function sourceRegisterRows(markdown, pattern = SOURCE_ID) {
+  const rows = new Map();
+  const idPattern = new RegExp(`^(?:${pattern})$`);
+  const visible = visibleMarkdown(markdown);
+  for (const row of markdown.matchAll(/^\|[ \t]*([^|\n]+?)[ \t]*\|[ \t]*<span id="([^"]+)"><\/span>([^|\n]*)/gm)) {
+    const [, id, anchor, title] = row;
+    if (!idPattern.test(id) || anchor !== id.toLowerCase() || visible[row.index] !== "|") continue;
+    if (rows.has(id)) throw new Error(`Duplicate source-register identity: ${id}`);
+    rows.set(id, { id, title: title.trim() });
+  }
+  return rows;
+}
+
 export function registeredSourceIds(sourceRegister) {
-  return new Set(
-    [...sourceRegister.matchAll(/^\|\s*(SRC-\d{3,})\s*\|\s*<span id="(src-\d{3,})"><\/span>/gm)]
-      .filter(([, id, anchor]) => anchor === id.toLowerCase())
-      .map(([, id]) => id),
-  );
+  return new Set(sourceRegisterRows(sourceRegister).keys());
+}
+
+// Citation evidence requires an explicit link to the registered row. A
+// matching string in code or the destination of a different link is not proof.
+export function linkedSourceIds(markdown, file, register, pattern = SOURCE_ID) {
+  const link = pattern === SOURCE_ID ? SOURCE_LINK : new RegExp(SOURCE_LINK.source.replace(SOURCE_ID, pattern), "g");
+  const ids = new Set();
+  for (const [, id, target] of visibleMarkdown(markdown).matchAll(link)) {
+    const [destination, fragment] = target.split("#");
+    if (fragment === id.toLowerCase() && path.posix.join(path.posix.dirname(file), destination) === register) ids.add(id);
+  }
+  return ids;
 }
 
 export function registeredSourceUrls(sourceRegister) {
@@ -105,6 +128,12 @@ export function sourceLinkIssues(markdown, options) {
   const visible = visibleMarkdown(markdown);
   const linkedTokenStarts = new Set();
 
+  if (file === canonicalSourceFile) {
+    // The first cell names the row. Every other occurrence is a citation.
+    for (const match of markdown.matchAll(/^\|[ \t]*(SRC-\d{3,})[ \t]*\|/gm)) {
+      linkedTokenStarts.add(match.index + match[0].indexOf(match[1]));
+    }
+  }
   const definitions = new Map();
   for (const match of visibleMarkdown(markdown, true).matchAll(/^ {0,3}\[\^(SRC-\d{3,})\]:[ \t]*([^\n]*(?:\n(?:[ \t]*\n)*(?: {4}|\t)[^\n]*)*)/gm)) {
     if (definitions.has(match[1])) issues.push(at(markdown, match.index, file, "DKBWS-LINK-002-FOOTNOTE", `duplicate definition for ${match[1]}`));
@@ -177,7 +206,7 @@ export function validateReaderSourceLinks(root = process.cwd()) {
   const registeredUrls = registeredSourceUrls(sourceRegister);
   const authorityFiles = authorityMarkdownFiles(root);
   const issues = sourceRegisterAnchorIssues(sourceRegister).map(issue => `${canonicalSourceFile}: ${issue}`);
-  for (const file of readerMarkdownFiles(root)) {
+  for (const file of [canonicalSourceFile, ...readerMarkdownFiles(root)]) {
     const markdown = readFileSync(path.join(root, file), "utf8");
     issues.push(...sourceLinkIssues(markdown, {
       file,
@@ -217,7 +246,7 @@ function manifestRoles(root) {
   }
 }
 
-function mappedSourceRegister(root) {
+export function mappedSourceRegister(root) {
   const candidate = manifestRoles(root).source_register ?? "docs/sources.md";
   if (typeof candidate !== "string" || path.isAbsolute(candidate) || candidate.includes("\\")) return "docs/sources.md";
   const normalized = path.normalize(candidate).split(path.sep).join("/");

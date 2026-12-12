@@ -9,7 +9,7 @@ status: draft
 
 Start with what the reader needs to understand or decide. Give a short answer to an agreed question, then make the detail available in stages. A well-linked source register cannot replace that explanation.
 
-This proposed reusable advisory pattern illustrates the existing [writing policy](../spec/writing-style.md#reader-journey-guidance) under `DKBWS-PROMPT-001`. It preserves exact questions, evidence status and material qualifications. It adds no normative requirement, mandatory menu, semantic gate or automated readability score. [SRC-090](../sources.md#src-090)
+The advisory pattern released in rc.10 illustrates the existing [writing policy](../spec/writing-style.md#reader-journey-guidance) under `DKBWS-PROMPT-001`. It preserves exact questions, evidence status and material qualifications. It adds no normative requirement, mandatory menu, semantic gate or automated readability score. [SRC-128](../sources.md#src-128)
 
 ## Establish the reader and question
 
@@ -67,3 +67,17 @@ For an entry-page or structure review, consider following one complete route fro
 8. Does a subject-empty path avoid invented subject content?
 
 Builds, links, source checks and policy-propagation fixtures remain necessary. They do not answer these semantic questions or prove comprehension. Record manual conclusions separately from automated results. The [candidate review](../project/reader-journey-review.md) and [migration guide](../reference/reader-journey-migration.md) explain the origin and adoption boundary.
+
+## Check a corrected claim
+
+**The reading room opens at 10:00 on Saturday. Its closing time is unknown.**
+
+This is a fictional example. The first notice gave 09:00 as the opening time. A later correction explicitly replaced that time with 10:00. Neither notice gave a closing time.
+
+1. Read the correction and check which room and day it covers.
+2. Keep the first notice in the register. Mark the old opening time as superseded.
+3. Link the current answer to the correction and the historical note to the original notice.
+4. Check the reader page and the agent copy. Both must retain the unknown closing time.
+5. Follow both graph links. Export the original Markdown and check that neither notice has disappeared.
+
+If the later notice concerned another room, keep the conflict open until the scope is clear.

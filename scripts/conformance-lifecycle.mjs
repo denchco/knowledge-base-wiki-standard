@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { isDeepStrictEqual } from "node:util";
 
 import { parseDocument } from "yaml";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -217,8 +218,11 @@ function revisionState(consumerCommit, candidateCommit) {
 }
 
 function standardStateAtRevision(profileId, revision) {
+  // Consumer pins name commit objects only. Explicit historical candidate
+  // selections may still name a tag without conferring release eligibility.
+  if (!/^[a-f0-9]{40}$/.test(revision)) return null;
   const commit = resolveStandardRevision(revision);
-  if (!commit) return null;
+  if (commit !== revision) return null;
   const readSource = (relativePath) => gitSource(commit, relativePath);
   try {
     const manifest = parseYaml(readSource(".wiki-standard.yaml"), `${commit}:.wiki-standard.yaml`);
@@ -292,7 +296,7 @@ function manifestSha(report) {
 }
 
 function deviationIndex(manifest) {
-  return new Map((manifest?.deviations ?? [])
+  return new Map((Array.isArray(manifest?.deviations) ? manifest.deviations : [])
     .filter((item) => item && typeof item.requirement === "string")
     .map((item) => [item.requirement, item]));
 }
@@ -506,7 +510,7 @@ export function lifecycleDiff(options = {}) {
     }
 
     for (const [role, suggestedPath] of Object.entries(selectedRoleBaseline(candidate.profile))) {
-      if (!(role in (consumer.roles ?? {}))) {
+      if (!Object.hasOwn(consumer.roles ?? {}, role)) {
         changes.push(diffChange(
           `missing-role-${role}`,
           "manual",
@@ -520,20 +524,22 @@ export function lifecycleDiff(options = {}) {
     }
 
     for (const [capability, expected] of Object.entries(candidate.profile.capabilities)) {
-      if (!(capability in (consumer.capabilities ?? {}))) {
+      const declared = Object.hasOwn(consumer.capabilities ?? {}, capability);
+      const value = consumer.capabilities?.[capability];
+      if (!declared || (expected === "required" ? value === false || value === null : !isDeepStrictEqual(value, expected))) {
         changes.push(diffChange(
-          `missing-capability-${capability}`,
+          `${declared ? "mismatched" : "missing"}-capability-${capability}`,
           "manual",
           `/capabilities/${capability}`,
-          null,
+          value,
           expected,
           "The profile declares this capability; implementation and verification must precede a manifest claim.",
-          { blocking: false },
+          { blocking: true, requirement: "DKBWS-CORE-002" },
         ));
       }
     }
 
-    for (const deviation of consumer.deviations ?? []) {
+    for (const deviation of deviationIndex(consumer).values()) {
       if (!candidate.requirements.ids.has(deviation.requirement)) {
         changes.push(diffChange(
           `unknown-deviation-${deviation.requirement}`,
@@ -545,7 +551,7 @@ export function lifecycleDiff(options = {}) {
           { blocking: true },
         ));
       }
-      if (typeof deviation.expires === "string" && options.evaluationDate && deviation.expires <= options.evaluationDate) {
+      if (typeof deviation.expires === "string" && deviation.expires <= inspection.evaluationDate) {
         changes.push(diffChange(
           `expired-deviation-${deviation.requirement}`,
           "manual",
@@ -553,7 +559,7 @@ export function lifecycleDiff(options = {}) {
           deviation.expires,
           null,
           "The deviation has reached its review date and must not be renewed automatically.",
-          { blocking: false, requirement: deviation.requirement },
+          { blocking: true, requirement: deviation.requirement },
         ));
       }
     }
@@ -740,12 +746,20 @@ function assertPortableAuthoringPath(value) {
   }
 }
 
-function plannedLayout(profile, starter) {
+export function plannedLayout(profile, starter) {
   const selectedRequirements = new Set(profile.requirements);
-  return starter.entries.filter((entry) => (
-    entry.always === true
-    || (entry.requirements ?? []).some((requirement) => selectedRequirements.has(requirement))
-  ));
+  return starter.entries.filter((entry) => {
+    // Older starter contracts marked these as universal. Both are adapters.
+    if (entry.role === "managed-service-identity") return selectedRequirements.has("DKBWS-RUNTIME-002");
+    if (entry.role === "consumer-proposal-boundary") return selectedRequirements.has("DKBWS-UPDATE-002");
+    // Checking a reader requirement in production CI does not select CI
+    // for every reader profile. Keep the workflow with its verification tools.
+    if (entry.role === "ci-verification") return selectedRequirements.has("DKBWS-VERIFY-001");
+    // A tool's security obligations do not make that tool a Core dependency.
+    return entry.always === true || (entry.requirements ?? []).some(requirement =>
+      selectedRequirements.has(requirement)
+      && !(entry.classification === "adapt-from-release" && requirement === "DKBWS-SEC-001"));
+  });
 }
 
 function proposedManifest(candidate, profile, starter, options = {}) {
@@ -839,7 +853,9 @@ export function initPlan(options = {}) {
       role: entry.role,
       requirements: entry.requirements ?? [],
       classification: entry.classification,
-      ...(entry.template ? { template: entry.template } : {}),
+      ...(entry.role === "manifest" && profileId !== "standard-production"
+        ? { manifestSource: "proposedManifest" }
+        : entry.template ? { template: entry.template } : {}),
       ...(entry.source ? { source: entry.source } : {}),
       ...(entry.planning_only === true ? { planningOnly: true } : {}),
       ...(entry.dependency_closure ? { dependencyClosure: entry.dependency_closure } : {}),
@@ -864,10 +880,14 @@ export function initPlan(options = {}) {
   if (options.seed) {
     automaticResolutions.push("Implementation agent must inspect the supplied research seed before deriving subject fields or rendering content; the read-only planner does not fetch or ingest arbitrary seed material.");
   }
-  if (!options.wikiUrl) {
-    automaticResolutions.push("Implementation must serialize shared-register and live-listener checks, atomically reserve a conflict-free loopback endpoint, publish its exact service identity marker, and record the resulting concrete Wiki URL.");
-  }
   const selectedRequirements = new Set(candidate.profile.requirements);
+  const managedService = selectedRequirements.has("DKBWS-RUNTIME-002");
+  const humanWiki = selectedRequirements.has("DKBWS-HUMAN-001");
+  if (!options.wikiUrl && managedService) {
+    automaticResolutions.push("Implementation must serialize shared-register and live-listener checks, atomically reserve a conflict-free loopback endpoint, publish its exact service identity marker, and record the resulting concrete Wiki URL.");
+  } else if (!options.wikiUrl && humanWiki) {
+    automaticResolutions.push("Resolve the selected Human Wiki adapter's canonical HTTP(S) URL.");
+  }
   const stages = [
     { id: "inspect", purpose: "Read target instructions, repository state, canonical roles, and existing evidence before proposing edits.", always: true },
     { id: "bootstrap-discovery", purpose: "Inspect the research seed or establish an explicit subject-empty state, infer discoverable setup details, and resolve only material questions sequentially.", always: true },
@@ -904,7 +924,8 @@ export function initPlan(options = {}) {
       standardRevision,
       standardReleaseTag: candidate.selection.releaseTag,
       wikiUrl,
-      wikiUrlResolution: options.wikiUrl ? "explicit-override" : "implementation-auto-reserve-conflict-free-loopback",
+      wikiUrlResolution: options.wikiUrl ? "explicit-override" : managedService
+        ? "implementation-auto-reserve-conflict-free-loopback" : humanWiki ? "human-wiki-adapter" : "not-applicable",
       deployment,
     },
     candidate: {

@@ -194,7 +194,6 @@ entries:
     classification: "render-template"
     template: "starter/templates/standard-proposals/README.md.tmpl"
     requirements: ["DKBWS-UPDATE-002"]
-    always: true
   - target: "knowledge/index.md"
     role: "okf-index"
     classification: "render-template"
@@ -291,7 +290,11 @@ entries:
     classification: "render-template"
     template: "starter/templates/docs/assets/service-identity.json.tmpl"
     requirements: ["DKBWS-RUNTIME-002"]
-    always: true
+  - target: "docs/llms.txt"
+    role: "agent-discovery"
+    classification: "render-template"
+    template: "starter/templates/docs/llms.txt.tmpl"
+    requirements: ["DKBWS-LLM-001"]
   - target: "docs/graph/index.md"
     role: "graph-entry"
     classification: "render-template"
@@ -665,3 +668,389 @@ entries:
     planning_only: true
     dependency_closure: "semantic theme and width CSS, native wiki and appearance adapters, header fixtures and runner, both exact Playwright browser engines, package/CI commands, complete verification receipt and DKBWS-DESIGN-002 proof mapping"
     requirements: ["DKBWS-DESIGN-002", "DKBWS-VERIFY-001", "DKBWS-VERIFY-002"]
+
+  # Reader discovery, the local service and the independent browser gate.
+  - target: "scripts/publish-llms.mjs"
+    role: "publish-llms"
+    classification: "adapt-from-release"
+    source: "scripts/publish-llms.mjs"
+    planning_only: true
+    dependency_closure: "Target-owned llms.txt, canonical HTML, separate local and publication roots, and a live HTTP check of every listed Markdown file."
+    requirements: ["DKBWS-LLM-001", "DKBWS-RUNTIME-002"]
+  - target: "scripts/publish-llms.test.mjs"
+    role: "publish-llms-fixtures"
+    classification: "adapt-from-release"
+    source: "scripts/publish-llms.test.mjs"
+    planning_only: true
+    dependency_closure: "Use the adapted publish-llms module and its target-specific positive and negative cases. Target-owned llms.txt, canonical HTML, separate local and publication roots, and a live HTTP check of every listed Markdown file."
+    requirements: ["DKBWS-LLM-001", "DKBWS-RUNTIME-002"]
+  - target: "scripts/serve-local-wiki.mjs"
+    role: "serve-local-wiki"
+    classification: "adapt-from-release"
+    source: "scripts/serve-local-wiki.mjs"
+    planning_only: true
+    dependency_closure: "The local Zensical configuration and publish-llms adapter must serve the same canonical preview after each rebuild."
+    requirements: ["DKBWS-RUNTIME-002"]
+  - target: "scripts/prepare-local-zensical-config.mjs"
+    role: "prepare-local-zensical-config"
+    classification: "adapt-from-release"
+    source: "scripts/prepare-local-zensical-config.mjs"
+    planning_only: true
+    dependency_closure: "Use the chosen local URL, appearance generator, local output directory and project identity."
+    requirements: ["DKBWS-RUNTIME-002"]
+  - target: "scripts/serve-built-site.mjs"
+    role: "serve-built-site"
+    classification: "adapt-from-release"
+    source: "scripts/serve-built-site.mjs"
+    planning_only: true
+    dependency_closure: "Serve the isolated build to the browser gates. Keep the managed service check separate."
+    requirements: ["DKBWS-RUNTIME-001"]
+  - target: "scripts/check-runtime-browser-contract.mjs"
+    role: "check-runtime-browser-contract"
+    classification: "adapt-from-release"
+    source: "scripts/check-runtime-browser-contract.mjs"
+    planning_only: true
+    dependency_closure: "Select representative routes, both graph views, citation targets, renderer fixtures, service evidence and the browser configuration."
+    requirements: ["DKBWS-VERIFY-001", "DKBWS-RUNTIME-001"]
+  - target: "scripts/runtime-browser-contract-config.mjs"
+    role: "runtime-browser-contract-config"
+    classification: "adapt-from-release"
+    source: "scripts/runtime-browser-contract-config.mjs"
+    planning_only: true
+    dependency_closure: "Use the target manifest, profile catalogue, governing question reader set and appearance contract."
+    requirements: ["DKBWS-VERIFY-001"]
+  - target: "scripts/runtime-browser-contract-config.test.mjs"
+    role: "runtime-browser-contract-config-fixtures"
+    classification: "adapt-from-release"
+    source: "scripts/runtime-browser-contract-config.test.mjs"
+    planning_only: true
+    dependency_closure: "Use the adapted runtime-browser-contract-config module and its target-specific positive and negative cases. Use the target manifest, profile catalogue, governing question reader set and appearance contract."
+    requirements: ["DKBWS-VERIFY-001"]
+  - target: "scripts/runtime-browser-contract.playwright.js"
+    role: "browser-journey"
+    classification: "adapt-from-release"
+    source: "scripts/runtime-browser-contract.playwright.js"
+    planning_only: true
+    dependency_closure: "Exercise target-specific routes in pinned browser engines and keep the desktop and mobile checks."
+    requirements: ["DKBWS-VERIFY-001"]
+  - target: "scripts/check-visual-shape-contract.mjs"
+    role: "check-visual-shape-contract"
+    classification: "adapt-from-release"
+    source: "scripts/check-visual-shape-contract.mjs"
+    planning_only: true
+    dependency_closure: "Apply the target design tokens, responsive reader geometry and keyboard interaction checks."
+    requirements: ["DKBWS-DESIGN-001"]
+  - target: "scripts/check-zensical-runtime.mjs"
+    role: "check-zensical-runtime"
+    classification: "adapt-from-release"
+    source: "scripts/check-zensical-runtime.mjs"
+    planning_only: true
+    dependency_closure: "Use the frozen renderer, bundled assets, locale selectors and built HTML."
+    requirements: ["DKBWS-RENDER-001"]
+  - target: "scripts/check-zensical-runtime.test.mjs"
+    role: "check-zensical-runtime-fixtures"
+    classification: "adapt-from-release"
+    source: "scripts/check-zensical-runtime.test.mjs"
+    planning_only: true
+    dependency_closure: "Use the adapted check-zensical-runtime module and its target-specific positive and negative cases. Use the frozen renderer, bundled assets, locale selectors and built HTML."
+    requirements: ["DKBWS-RENDER-001"]
+  - target: "scripts/runtime-bundle.mjs"
+    role: "runtime-bundle"
+    classification: "adapt-from-release"
+    source: "scripts/runtime-bundle.mjs"
+    planning_only: true
+    dependency_closure: "Rebuild browser assets from the exact npm lock, renderer entry point and dependency identities."
+    requirements: ["DKBWS-RENDER-001"]
+  - target: "scripts/runtime-bundle.test.mjs"
+    role: "runtime-bundle-fixtures"
+    classification: "adapt-from-release"
+    source: "scripts/runtime-bundle.test.mjs"
+    planning_only: true
+    dependency_closure: "Use the adapted runtime-bundle module and its target-specific positive and negative cases. Rebuild browser assets from the exact npm lock, renderer entry point and dependency identities."
+    requirements: ["DKBWS-RENDER-001"]
+  - target: "scripts/mermaid-runtime-entry.mjs"
+    role: "mermaid-runtime-entry"
+    classification: "adapt-from-release"
+    source: "scripts/mermaid-runtime-entry.mjs"
+    planning_only: true
+    dependency_closure: "Keep the locked diagram renderer, math and sanitization dependencies together."
+    requirements: ["DKBWS-RENDER-001"]
+  - target: "scripts/sync-runtime-assets.mjs"
+    role: "sync-runtime-assets"
+    classification: "adapt-from-release"
+    source: "scripts/sync-runtime-assets.mjs"
+    planning_only: true
+    dependency_closure: "Compare locally reconstructed asset bytes, versions and notices before serving the site."
+    requirements: ["DKBWS-RENDER-001"]
+
+  # Graph publication and source identity.
+  - target: "scripts/publish-graphify-assets.mjs"
+    role: "publish-graphify-assets"
+    classification: "adapt-from-release"
+    source: "scripts/publish-graphify-assets.mjs"
+    planning_only: true
+    dependency_closure: "Use the bounded graph input, mapped source register, appearance, schema discovery and script-safe JSON encoder."
+    requirements: ["DKBWS-GRAPH-001"]
+  - target: "scripts/check-graphify-assets.mjs"
+    role: "check-graphify-assets"
+    classification: "adapt-from-release"
+    source: "scripts/check-graphify-assets.mjs"
+    planning_only: true
+    dependency_closure: "Compare published source identities and relationships with the mapped register. Verify both graph views."
+    requirements: ["DKBWS-GRAPH-001"]
+  - target: "scripts/graph-schema-discovery.mjs"
+    role: "graph-schema-discovery"
+    classification: "adapt-from-release"
+    source: "scripts/graph-schema-discovery.mjs"
+    planning_only: true
+    dependency_closure: "Index the target schema directory and use the correct target-owned source links."
+    requirements: ["DKBWS-GRAPH-001"]
+  - target: "scripts/graph-schema-discovery.test.mjs"
+    role: "graph-schema-discovery-fixtures"
+    classification: "adapt-from-release"
+    source: "scripts/graph-schema-discovery.test.mjs"
+    planning_only: true
+    dependency_closure: "Use the adapted graph-schema-discovery module and its target-specific positive and negative cases. Index the target schema directory and use the correct target-owned source links."
+    requirements: ["DKBWS-GRAPH-001"]
+  - target: "scripts/html-script-json.mjs"
+    role: "html-script-json"
+    classification: "adapt-from-release"
+    source: "scripts/html-script-json.mjs"
+    planning_only: true
+    dependency_closure: "Serialize graph and configuration data safely for embedded script elements."
+    requirements: ["DKBWS-GRAPH-001"]
+  - target: "scripts/html-script-json.test.mjs"
+    role: "html-script-json-fixtures"
+    classification: "adapt-from-release"
+    source: "scripts/html-script-json.test.mjs"
+    planning_only: true
+    dependency_closure: "Use the adapted html-script-json module and its target-specific positive and negative cases. Serialize graph and configuration data safely for embedded script elements."
+    requirements: ["DKBWS-GRAPH-001"]
+  - target: "scripts/link-source-citations.test.mjs"
+    role: "citation-link-fixtures"
+    classification: "adapt-from-release"
+    source: "scripts/link-source-citations.test.mjs"
+    planning_only: true
+    dependency_closure: "Adapt registered identity examples, source-row anchors and reader-link assertions to the project."
+    requirements: ["DKBWS-LINK-002"]
+  - target: "schema/graph-publication-v1.json"
+    role: "graph-publication-v1"
+    classification: "adapt-from-release"
+    source: "schema/graph-publication-v1.json"
+    planning_only: true
+    dependency_closure: "Use the pinned schema with the adapted graph publisher and validator."
+    requirements: ["DKBWS-GRAPH-001"]
+  - target: "schema/graph-publication-summary-v1.json"
+    role: "graph-publication-summary-v1"
+    classification: "adapt-from-release"
+    source: "schema/graph-publication-summary-v1.json"
+    planning_only: true
+    dependency_closure: "Use the pinned schema with the adapted graph publisher and validator."
+    requirements: ["DKBWS-GRAPH-001"]
+
+  # Verification and migration. Keep maintainer-only checks out of the consumer.
+  - target: "scripts/check-reference-toolchain.mjs"
+    role: "check-reference-toolchain"
+    classification: "adapt-from-release"
+    source: "scripts/check-reference-toolchain.mjs"
+    planning_only: true
+    dependency_closure: "Compare local tool versions with the release pins and lock files before checking the project."
+    requirements: ["DKBWS-VERIFY-001"]
+  - target: "scripts/check-reference-toolchain.test.mjs"
+    role: "check-reference-toolchain-fixtures"
+    classification: "adapt-from-release"
+    source: "scripts/check-reference-toolchain.test.mjs"
+    planning_only: true
+    dependency_closure: "Use the adapted check-reference-toolchain module and its target-specific positive and negative cases. Compare local tool versions with the release pins and lock files before checking the project."
+    requirements: ["DKBWS-VERIFY-001"]
+  - target: ".python-version"
+    role: "python-runtime-pin"
+    classification: "adapt-from-release"
+    source: ".python-version"
+    planning_only: true
+    dependency_closure: "Match the selected Python, uv lock, dependency checks and workflow versions."
+    requirements: ["DKBWS-VERIFY-001"]
+  - target: "scripts/verify.mjs"
+    role: "verify"
+    classification: "adapt-from-release"
+    source: "scripts/verify.mjs"
+    planning_only: true
+    dependency_closure: "Use only the target's declared gates, record canonical before and after hashes, and generate separate receipt and report artifacts."
+    requirements: ["DKBWS-VERIFY-001", "DKBWS-VERIFY-002"]
+  - target: "scripts/check-provenance-mode.mjs"
+    role: "check-provenance-mode"
+    classification: "adapt-from-release"
+    source: "scripts/check-provenance-mode.mjs"
+    planning_only: true
+    dependency_closure: "Select the project workspace mode explicitly and invoke the read-only provenance inspector."
+    requirements: ["DKBWS-PROV-001"]
+  - target: "scripts/check-provenance.mjs"
+    role: "check-provenance"
+    classification: "adapt-from-release"
+    source: "scripts/check-provenance.mjs"
+    planning_only: true
+    dependency_closure: "Inspect colocated Git and Jujutsu in maintainer mode. Retain the distribution boundary."
+    requirements: ["DKBWS-PROV-001"]
+  - target: "scripts/jj-phase.test.mjs"
+    role: "phase-fixtures"
+    classification: "adapt-from-release"
+    source: "scripts/jj-phase.test.mjs"
+    planning_only: true
+    dependency_closure: "Check the turn-completion policy and helper with temporary workspaces."
+    requirements: ["DKBWS-PROV-001"]
+  - target: "scripts/check-canonical-content.mjs"
+    role: "check-canonical-content"
+    classification: "adapt-from-release"
+    source: "scripts/check-canonical-content.mjs"
+    planning_only: true
+    dependency_closure: "Adapt the role paths, evidence identities, content maturity and policy checks to the consumer. Define local evidence review criteria from project records."
+    requirements: ["DKBWS-VERIFY-001"]
+  - target: "scripts/check-schema-artifacts.mjs"
+    role: "check-schema-artifacts"
+    classification: "adapt-from-release"
+    source: "scripts/check-schema-artifacts.mjs"
+    planning_only: true
+    dependency_closure: "Check actual target artifacts against the local pinned schemas. Omit Standard-only fixtures and synchronization."
+    requirements: ["DKBWS-VERIFY-002"]
+  - target: "scripts/full-profile-report.mjs"
+    role: "full-profile-report"
+    classification: "adapt-from-release"
+    source: "scripts/full-profile-report.mjs"
+    planning_only: true
+    dependency_closure: "Read the local receipt, validate the mapped bundle, verify file digests and account for each inherited proof."
+    requirements: ["DKBWS-VERIFY-002"]
+  - target: "scripts/profile-catalogue.mjs"
+    role: "profile-catalogue"
+    classification: "adapt-from-release"
+    source: "scripts/profile-catalogue.mjs"
+    planning_only: true
+    dependency_closure: "Read profiles and requirement IDs from the exact pinned Standard source without publishing it as subject content."
+    requirements: ["DKBWS-HUMAN-004", "DKBWS-VERIFY-002"]
+  - target: "scripts/okf-core.mjs"
+    role: "okf-core"
+    classification: "adapt-from-release"
+    source: "scripts/okf-core.mjs"
+    planning_only: true
+    dependency_closure: "Carry the manifest schema, profile reader, UTF-8 byte-preserving export and exact YAML integer handling together."
+    requirements: ["DKBWS-VERIFY-002"]
+  - target: "scripts/conformance-cli.mjs"
+    role: "conformance-cli"
+    classification: "adapt-from-release"
+    source: "scripts/conformance-cli.mjs"
+    planning_only: true
+    dependency_closure: "Retain read-only inspection, export and comparison. Use an exact Standard checkout or verified snapshot for candidate data."
+    requirements: ["DKBWS-VERIFY-002", "DKBWS-UPDATE-001"]
+  - target: "scripts/conformance-lifecycle.mjs"
+    role: "conformance-lifecycle"
+    classification: "adapt-from-release"
+    source: "scripts/conformance-lifecycle.mjs"
+    planning_only: true
+    dependency_closure: "Preserve profile inheritance, immutable pins, local deviations and planning-only initialization and upgrade commands."
+    requirements: ["DKBWS-UPDATE-001"]
+  - target: "scripts/wiki-update-review.mjs"
+    role: "wiki-update-review"
+    classification: "adapt-from-release"
+    source: "scripts/wiki-update-review.mjs"
+    planning_only: true
+    dependency_closure: "Use reviewed component mappings for the specific release pair and test a correction, rollback and preservation of subject content."
+    requirements: ["DKBWS-UPDATE-001"]
+  - target: "scripts/wiki-update-review.test.mjs"
+    role: "wiki-update-review-fixtures"
+    classification: "adapt-from-release"
+    source: "scripts/wiki-update-review.test.mjs"
+    planning_only: true
+    dependency_closure: "Use the adapted wiki-update-review module and its target-specific positive and negative cases. Use reviewed component mappings for the specific release pair and test a correction, rollback and preservation of subject content."
+    requirements: ["DKBWS-UPDATE-001"]
+  - target: "fixtures/lifecycle/reading-room/"
+    role: "correction-fixture"
+    classification: "adapt-from-release"
+    source: "fixtures/lifecycle/reading-room/"
+    planning_only: true
+    dependency_closure: "Use the example only in the isolated migration test. Do not import it as knowledge or registered subject evidence."
+    requirements: ["DKBWS-UPDATE-001"]
+  - target: "schema/manifest-v1.json"
+    role: "manifest-v1"
+    classification: "adapt-from-release"
+    source: "schema/manifest-v1.json"
+    planning_only: true
+    dependency_closure: "Use the selected release schema and verify the corresponding target artifact with the adapted conformance tools."
+    requirements: ["DKBWS-VERIFY-002"]
+  - target: "schema/okf-v0.2-frontmatter.json"
+    role: "okf-v0.2-frontmatter"
+    classification: "adapt-from-release"
+    source: "schema/okf-v0.2-frontmatter.json"
+    planning_only: true
+    dependency_closure: "Use the selected release schema and verify the corresponding target artifact with the adapted conformance tools."
+    requirements: ["DKBWS-VERIFY-002"]
+  - target: "schema/okf-export-v1.json"
+    role: "okf-export-v1"
+    classification: "adapt-from-release"
+    source: "schema/okf-export-v1.json"
+    planning_only: true
+    dependency_closure: "Use the selected release schema and verify the corresponding target artifact with the adapted conformance tools."
+    requirements: ["DKBWS-VERIFY-002"]
+  - target: "schema/conformance-report-v1.json"
+    role: "conformance-report-v1"
+    classification: "adapt-from-release"
+    source: "schema/conformance-report-v1.json"
+    planning_only: true
+    dependency_closure: "Use the selected release schema and verify the corresponding target artifact with the adapted conformance tools."
+    requirements: ["DKBWS-VERIFY-002"]
+  - target: "schema/verification-receipt-v1.json"
+    role: "verification-receipt-v1"
+    classification: "adapt-from-release"
+    source: "schema/verification-receipt-v1.json"
+    planning_only: true
+    dependency_closure: "Use the selected release schema and verify the corresponding target artifact with the adapted conformance tools."
+    requirements: ["DKBWS-VERIFY-002"]
+  - target: "schema/lifecycle-plan-v1.json"
+    role: "lifecycle-plan-v1"
+    classification: "adapt-from-release"
+    source: "schema/lifecycle-plan-v1.json"
+    planning_only: true
+    dependency_closure: "Use the selected release schema and verify the corresponding target artifact with the adapted conformance tools."
+    requirements: ["DKBWS-VERIFY-002"]
+
+  # Review these adapters only if the owner selects GitHub pull requests and hosted checks.
+  - target: "scripts/check-pr-evidence.mjs"
+    role: "check-pr-evidence"
+    classification: "adapt-from-release"
+    source: "scripts/check-pr-evidence.mjs"
+    planning_only: true
+    dependency_closure: "Set the target repository and authorised reviewer IDs explicitly. Load the approved base implementation and verify the exact PR revision."
+    requirements: ["DKBWS-VERIFY-001"]
+  - target: "scripts/check-pr-evidence.test.mjs"
+    role: "check-pr-evidence-fixtures"
+    classification: "adapt-from-release"
+    source: "scripts/check-pr-evidence.test.mjs"
+    planning_only: true
+    dependency_closure: "Use the adapted check-pr-evidence module and its target-specific positive and negative cases. Set the target repository and authorised reviewer IDs explicitly. Load the approved base implementation and verify the exact PR revision."
+    requirements: ["DKBWS-VERIFY-001"]
+  - target: ".github/pull_request_template.md"
+    role: "pull-request-evidence"
+    classification: "adapt-from-release"
+    source: ".github/pull_request_template.md"
+    planning_only: true
+    dependency_closure: "Align sections with the local PR evidence gate and record the exact tested revision, results and migration impact."
+    requirements: ["DKBWS-VERIFY-001"]
+  - target: ".github/workflows/dependency-review.yml"
+    role: "dependency-review"
+    classification: "adapt-from-release"
+    source: ".github/workflows/dependency-review.yml"
+    planning_only: true
+    dependency_closure: "Qualify the immutable action pins and decide the repository's required checks independently."
+    requirements: ["DKBWS-VERIFY-001"]
+  - target: ".github/workflows/security-audit.yml"
+    role: "scheduled-audit"
+    classification: "adapt-from-release"
+    source: ".github/workflows/security-audit.yml"
+    planning_only: true
+    dependency_closure: "Use the target's locked toolchain and project-owned schedule only with explicit hosting authority."
+    requirements: ["DKBWS-VERIFY-001"]
+  - target: "scripts/test-setup-uv-download.mjs"
+    role: "test-setup-uv-download"
+    classification: "adapt-from-release"
+    source: "scripts/test-setup-uv-download.mjs"
+    planning_only: true
+    dependency_closure: "Test the pinned installer and checksum behavior in the target workflow."
+    requirements: ["DKBWS-VERIFY-001"]

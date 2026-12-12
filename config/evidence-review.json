@@ -1,0 +1,205 @@
+[
+  {
+    "claim": "Persistent synthesis should compound rather than be rediscovered for every query.",
+    "sha256": "e3211390dbbe3166723b0e20ffcf6a7855819fe63a29da478251e8c1489dbd74",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The operating model motivates persistent notes. It supplies no independent assurance of accuracy."
+  },
+  {
+    "claim": "OKF v0.2 is the portable knowledge foundation.",
+    "sha256": "05fe4fffe1d8f2158ca4e3fa98e8c238d3c649fc9c9574601f1074c8f1591813",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The pinned OKF document defines the exchange format. Lossless behaviour needs a round-trip test."
+  },
+  {
+    "claim": "Human and LLM products should share canonical knowledge.",
+    "sha256": "6853f209d6323f1b48d4c5a14e32337ed32191267838739e3a050e93f35cd4ee",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The workflow and Markdown specification support a common corpus. Cross-view agreement needs an exercised claim."
+  },
+  {
+    "claim": "The reference header uses matching control sizes, keyboard access and accent-derived borderless controls.",
+    "sha256": "d0efb260a5d4fd495092f60af9e89888cb516e0bc07d14ba3d429c56e218d261",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The implementation documents provenance. The original and later releases distinguish shared geometry from subsequent colour changes."
+  },
+  {
+    "claim": "The declared governing question uses the active accent and equal space inside all four edges, including when text wraps.",
+    "sha256": "04c8c11d285c8db81d4804dd3c5d4b35e1635ed158e3b9a487b14de9c4dc8990",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The two examples show wrapping and equal insets. The release record establishes when the rule became available."
+  },
+  {
+    "claim": "Every exact reader-facing repetition of a declared canonical governing question should use the same governed callout, while paraphrases, ordinary quotations, historical records, and subject-empty Wikis remain outside that exact-string rule.",
+    "sha256": "743b68eb4f5a6fb920c2b61de7c42b10902ceb002e246b02a0f27bc800291621",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The records motivate a bounded repetition check. The mapped question and actual routes determine whether it applies."
+  },
+  {
+    "claim": "Human Wiki navigation should be status-free by default while source lifecycle metadata, titles, section controls and accessibility remain intact.",
+    "sha256": "19c1339354edfcf638023ad3b76fd841f7fb34b7ebd2cd24102e3b900bea810d",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "Renderer history and the consumer example explain the display decision. Source metadata retains lifecycle state."
+  },
+  {
+    "claim": "Ordinary entry and architecture Mermaid diagrams should use renderer-default node treatment, centre fitting surfaces, and, when all three are present, separately label Human, Agent, and Graph surfaces derived directly from canonical knowledge.",
+    "sha256": "f61437a092c81b493a9112fa74d4c6b33c840956638c47645460742b21339966",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "These are design precedents. Native diagrams and a clear explanation still require visual inspection."
+  },
+  {
+    "claim": "Zensical plus the DenchCo style should lead the reference distribution.",
+    "sha256": "031bd52150ce4a9ff01d0f32df5ed075af1b7aadbf65570b5e7c0caebbc596d1",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The renderer and local precedents support a reference implementation. They establish no universal renderer preference."
+  },
+  {
+    "claim": "Graphify adds useful explicit relationships but not evidence authority; a selected Graph profile must fail closed if either real 2D/3D route is absent.",
+    "sha256": "33222a72c96543811d6ec209f5e96fcf224e0253d42ef70fca9fedff71f81333",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The tool and case records support discovery. An inferred edge cannot establish the truth of a claim."
+  },
+  {
+    "claim": "A persistent managed preview should exact-match its full declared registration and installed/loaded job before handing the canonical URL to a browser.",
+    "sha256": "359d68862f0a269f1f2119b26b58111cd35245d9f177c2e4ec59ceb4bc601841",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The operational cases identify the need for exact identity. Each running service needs its own current check."
+  },
+  {
+    "claim": "The reference toolchain should use one exact supported Node runtime and deliberately qualified renderer, graph, and local-diagram versions rather than an open-ended minimum range.",
+    "sha256": "8ba1a50c4123b0261ba802c8d4871a2a1b7618e0d7ed6c300a60853fc38d14d0",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The historic package records identify previously qualified combinations. They supply no current audit outcome."
+  },
+  {
+    "claim": "The reference toolchain candidate selects Node.js `24.22.3` with npm `11.21.3`, CPython `3.12.16` and uv `0.13.8`.",
+    "sha256": "5e56bd972657fb51982735ea3a9bac8f03484dec3caec4f0d2a7aa13c5b58cd1",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The installer records identify the tools. Frozen locks and exact-version tests qualify the local combination."
+  },
+  {
+    "claim": "The reference selects DOMPurify `3.5.0` with Mermaid `12.4.1` and KaTeX `0.19.1`.",
+    "sha256": "3ee5aca455a714f309375f9e262762615b98b2dddb913153db08596e9571ae24",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The listed releases identify the runtime versions. The bundle inventory must also match them."
+  },
+  {
+    "claim": "DOMPurify `3.4.17` replaces the affected `3.4.16` pin without changing the qualified Mermaid or KaTeX versions.",
+    "sha256": "c3673713d7a4771f360b8658ef90e41b18a3c3742acaa1c2674501daa7e51d13",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The advisory and patch describe a historical repair. Later pins require separate qualification."
+  },
+  {
+    "claim": "A dedicated MCP is useful later but should not be required to read the standard.",
+    "sha256": "2e127ed6ea1e29ee4a205985b21afdfe4d212b3cd67321a1680f2109b4c102ea",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The format and protocol remain independent. Optional integrations do not define the knowledge boundary."
+  },
+  {
+    "claim": "Jujutsu should be included in DenchCo Standard Production maintenance workspaces, VCS root discovery must preserve filesystem-significant path bytes, and every file-changing development turn should end with a disclosed JJ commit rather than a subjective significance decision.",
+    "sha256": "6bdbb14da28d2d994900ff477ddc66273e53fde15529328c8ba2a86b64b654a5",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "Maintenance practice supports the colocated workspace decision. Distribution checks establish only Git provenance."
+  },
+  {
+    "claim": "One MIT License is the minimal clear permission for friends to reuse the repository's original work.",
+    "sha256": "ed3163ec541bcd790d5e70ffbd3ef3f21f45f36d1fb517b82fb1ee8466b3593f",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The licence covers original work. Reuse permissions for external material require a separate decision."
+  },
+  {
+    "claim": "Shared Codex/Claude instructions should finish requested scope before offering at most three goal-linked recommendations and should park trigger-blocked work rather than repeat it.",
+    "sha256": "963b1b57381b196325d326d95ccea5ea53ed8a636583346ca958c0e74512c742",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The precedents motivate the common handoff. A format test cannot establish usefulness."
+  },
+  {
+    "claim": "Development responses that navigate Wiki content should use verified live URLs at the configured canonical origin rather than file, editor, clickable local-filesystem, or repository-relative links.",
+    "sha256": "1684285374952762dc55c6491755aaf4f0335fd2f8d14a016313b9cb97d9d229",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The host and local examples motivate live navigation. A captured message cannot prove coverage of all responses."
+  },
+  {
+    "claim": "Lifecycle comparison must use canonical source plus immutable commit and expose requirement changes even when descriptive version labels are equal.",
+    "sha256": "80cf7f3995c30ea96058d2de537f086e9f3e71cb5f5127c62eadb7bc9ee458ad",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The consumer case motivates immutable comparison. The local source and full revision are needed to reproduce the delta."
+  },
+  {
+    "claim": "A reusable consumer improvement should retain committed implementation provenance and move through separately evidenced preparation, user submission, upstream decision, immutable release, and optional adoption states without allowing issue closure or automation to grant authority.",
+    "sha256": "66e39a2aa663ed5333b4e23fa471128362d5f59206340e35b1db9d36188f7531",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The case records justify preserving implementation origin. The registry establishes decisions and release evidence separately."
+  },
+  {
+    "claim": "Reserved verification paths must contain schema-valid receipt/report artifacts, and ordinary consumers must not inherit Standard-maintainer synchronization commands.",
+    "sha256": "22abd8341be6b588f47c10b4569a17c73dcc1987fb1d065b0d3a71799f590400",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The consumer illustrates a reporting gap. The schemas and verification receipt establish the current reporting contract."
+  },
+  {
+    "claim": "A consumer starter needs complete security/source/licensing and proposal-handoff safeguards without inheriting the Standard's licence or remote-write authority.",
+    "sha256": "ddd6b4e06885ac64e928975b6e546bede0097131d411e1bbdbc57ba98d0c14bf",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "Licence scope and an implementation example support separated safeguards. Target authors retain responsibility for local policies."
+  },
+  {
+    "claim": "Every registered source citation displayed in a Human Wiki should use a stable numeric superscript and independently navigate to its exact internal source-register row, while direct links naming official publications should use registered primary URLs.",
+    "sha256": "4a4731c60675dc01bfcff153304bc7d55e6123adf164d57640276e46532de5a6",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The rendering precedents support the citation pattern. Browser evidence must confirm each accessible destination."
+  },
+  {
+    "claim": "Future original English Wiki prose should use the main STE writing habits while preserving meaning and protected source forms.",
+    "sha256": "5258b6ba9a6f0195bb2d19c918026cab034c3c9d3490354a2b5990d702dd96d0",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The writing sources motivate specific habits. The house preference carries no formal compliance claim."
+  },
+  {
+    "claim": "A new Wiki should select one verified immutable stack, and an existing Wiki should check newer releases without changing its installed stack.",
+    "sha256": "a2a09931c3dff280ec9ece51df24f17f7eeea08db03130f6d4bbfe308fd09581",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The release evidence supports immutable selection. Current availability needs a new check without changing the target."
+  },
+  {
+    "claim": "Immutable rc.9 replaces affected fast-uri, design-validator Zod, filelock and msgpack implementations while retaining the selected renderer and audit-tool versions.",
+    "sha256": "46719fe37009a04ffbffe974e675d416a3902d1c9f49d9428437937d52ec791e",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The records cover the specified rc.9 fixes and dated tests. They cannot establish today's dependency state."
+  },
+  {
+    "claim": "Subject-bearing Wikis should give a short answer, then an explanation, worked application and exact reference.",
+    "sha256": "1be5046f75ca62589b29a5a88934aa783af4443476aa6488c0c07132a1e7ccd6",
+    "reviewer": "Codex, register and claim review",
+    "reviewed": "2026-12-12",
+    "assessment": "The private origin records the example. The immutable rc.10 release establishes availability of the advisory guide."
+  }
+]

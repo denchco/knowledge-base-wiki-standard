@@ -41,7 +41,7 @@ Usage:
   npm run standard:proposal -- record <id|slug> --approve <sha256> --by <authority>
   npm run standard:proposal -- record <id|slug> --submission <ambiguous|submitted-unlinked>
   npm run standard:proposal -- record <id|slug> --issue <url>
-  npm run standard:proposal -- record <id|slug> --decision <accepted|rejected|withdrawn> --classification <class> --decision-revision <commit> --evidence <text> --rationale <text> [--requirements <ids>]
+  npm run standard:proposal -- record <id|slug> --decision <accepted|rejected|withdrawn> --classification <class> --decision-revision <commit> --registry-revision <later-commit> --evidence <text> --rationale <text> [--requirements <ids>]
   npm run standard:proposal -- record <id|slug> --release <tag> --release-revision <commit> --registry-revision <commit>
   npm run standard:proposal -- record <id|slug> --adopt --by <authority> --from-standard <commit> --to-standard <commit> --consumer-revision <commit> --verification <evidence>
   npm run standard:proposal -- sync --check
@@ -264,7 +264,7 @@ export async function run(argv = process.argv.slice(2)) {
     else if (options.ambiguous) result = markSubmissionAmbiguous({ root: options.root, selector: options.selector, now: options.now });
     else if (options.submission) result = recordSubmissionObservation({ root: options.root, selector: options.selector, status: options.submission === "ambiguous" ? "submission-ambiguous" : options.submission, now: options.now });
     else if (options.issue) result = await linkIssue({ root: options.root, selector: options.selector, issueUrl: options.issue, remote: remoteFor(options), now: options.now });
-    else if (options.decision) result = recordDecision({ root: options.root, selector: options.selector, decision: options.decision, classification: options.classification, decisionRevision: options.decisionRevision, evidence: options.evidence, rationale: options.rationale, requirementIds: options.requirements, now: options.now });
+    else if (options.decision) result = await recordDecision({ remote: remoteFor(options), registryRevision: options.registryRevision, root: options.root, selector: options.selector, decision: options.decision, classification: options.classification, decisionRevision: options.decisionRevision, evidence: options.evidence, rationale: options.rationale, requirementIds: options.requirements, now: options.now });
     else if (options.release) result = await recordRelease({ root: options.root, selector: options.selector, tag: options.release, revision: options.releaseRevision, registryRevision: options.registryRevision, remote: remoteFor(options), now: options.now });
     else result = recordAdoption({ root: options.root, selector: options.selector, authority: options.authority, fromStandardRevision: options.fromStandardRevision, toStandardRevision: options.toStandardRevision, consumerRevision: options.consumerRevision, verification: options.verification, now: options.now });
     emit({ id: result.record.id, record: path.relative(options.root, result.file), workflow: result.record.workflow }, options, `Recorded proposal state for ${result.record.id} in ${path.relative(options.root, result.file)}.`);

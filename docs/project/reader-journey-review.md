@@ -17,6 +17,10 @@ The origin is private. Public reviewers cannot independently inspect its Git blo
 
 Existing local precedents contribute question-led architecture, source-row navigation and separation of canonical content from generated views. The consumer review added an audience-led explanation and progressive depth. This is a bounded editorial synthesis, not a controlled user study. [SRC-011](../sources.md#src-011), [SRC-012](../sources.md#src-012), [SRC-090](../sources.md#src-090)
 
+## Publication outcome
+
+The Standard released the guide in rc.10. [SRC-128](../sources.md#src-128) The proposal below records the earlier review. Consumer adoption remains separate.
+
 ## Scope and proposed classification
 
 | Reusable proposal | Project-specific detail excluded |
@@ -26,7 +30,7 @@ Existing local precedents contribute question-led architecture, source-row navig
 | Give pages distinct roles and explain worked steps and first-use terms | Its route names, source counts and catalogue classifications |
 | Preserve source meaning and record manual review separately from structural checks | Its raw evidence, visual identity and hosting choices |
 
-Proposed classification: **reusable**. Acceptance is pending. No registry decision, issue submission, release inclusion or consumer adoption is recorded by this implementation PR. The originating consumer's governed proposal lifecycle remains separate.
+Proposed classification: **reusable**. Acceptance was pending at the time of this review. No registry decision, issue submission, release inclusion or consumer adoption is recorded by this implementation PR. The originating consumer's governed proposal lifecycle remains separate.
 
 ## Manual semantic review — 3 November 2026
 

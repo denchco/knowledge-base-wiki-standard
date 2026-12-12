@@ -1,10 +1,13 @@
 name: Verify
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   push:
     branches: [main]
 permissions:
   contents: read
+  pull-requests: read
+  issues: read
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -23,6 +26,25 @@ jobs:
           version: "0.13.8"
           python-version: "3.12.16"
           require-checksums: true
+      - name: Check pull request evidence against the trusted base
+        id: review
+        # Collect technical results even when the owner has yet to sign off.
+        continue-on-error: true
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gate="$RUNNER_TEMP/check-pr-evidence.mjs"
+          if [ "$BASE_SHA" = "3c2a2667dcee98b64126c6868e8d0f826acdcb76" ]; then
+            # This one base predates the gate. Pin the initial implementation.
+            git show "HEAD:scripts/check-pr-evidence.mjs" > "$gate"
+            echo "ac247b417a3b6550ed3b4da11e68dbce5f7850f4e9a2f17f64ac065bcd665978  $gate" | sha256sum --check
+          else
+            git show "$BASE_SHA:scripts/check-pr-evidence.mjs" > "$gate"
+          fi
+          node "$gate"
       - name: Install the reference npm CLI
         run: npm install --global --ignore-scripts --no-audit --no-fund npm@11.21.3
       - name: Check npm reference version
@@ -41,3 +63,8 @@ jobs:
         run: npm run verify
         env:
           DKBWS_PROVENANCE_MODE: distribution
+      - name: Require pull request evidence for main
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && steps.review.outcome != 'success'
+        run: |
+          echo "::error::Check the evidence step, complete the review for this SHA and rerun Verify."
+          exit 1

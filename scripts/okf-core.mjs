@@ -8,7 +8,8 @@ import {
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parseDocument } from "yaml";
+import { parseDocument, visit } from "yaml";
+import Ajv2020 from "ajv/dist/2020.js";
 
 import {
   loadProfile,
@@ -22,17 +23,8 @@ export const STANDARD_NAME = "DenchCo Knowledge Base Wiki Standard";
 
 const STANDARD_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RESERVED_FILENAMES = new Set(["index.md", "log.md"]);
-const EXCLUDED_DIRECTORIES = new Set([
-  ".git",
-  ".jj",
-  ".venv",
-  "venv",
-  "node_modules",
-  "site",
-  "dist",
-  "build",
-  "graphify-out",
-]);
+const VCS_DIRECTORIES = new Set([".git", ".jj"]);
+let manifestValidator;
 const KNOWN_OKF_FIELDS = new Set([
   "type",
   "title",
@@ -119,7 +111,8 @@ function readUtf8(filePath, diagnostics, projectRoot) {
   }
 
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+    // Preserve the BOM in raw text and byte digests. Only the parser strips it.
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(buffer);
   } catch {
     addDiagnostic(diagnostics, "OKF-UTF8-001", "error", "The file is not valid UTF-8.", {
       requirement: "DKBWS-CORE-001",
@@ -136,6 +129,7 @@ function parseYamlMapping(source, file, diagnostics, options = {}) {
     prettyErrors: false,
     strict: true,
     uniqueKeys: true,
+    intAsBigInt: true,
   });
   if (document.errors.length) {
     for (const error of document.errors) {
@@ -151,7 +145,18 @@ function parseYamlMapping(source, file, diagnostics, options = {}) {
   }
   let value;
   try {
+    // Keep integers exact across ordinary JSON.parse implementations. The raw
+    // document preserves the original YAML type, spelling, and numeric base.
+    visit(document, {
+      Scalar(_, node) {
+        if (typeof node.value !== "bigint") return;
+        const number = Number(node.value);
+        node.value = Number.isSafeInteger(number) ? number : node.value.toString();
+      },
+    });
     value = document.toJS({ maxAliasCount: 100 });
+    // YAML aliases can form cycles that cannot cross the JSON boundary.
+    JSON.stringify(value);
   } catch (error) {
     addDiagnostic(diagnostics, code, "error", `YAML cannot be safely materialised: ${error.message}`, {
       requirement,
@@ -625,7 +630,7 @@ function collectMarkdownFiles(root, diagnostics, projectRoot) {
       if (entry.isSymbolicLink()) continue;
       const full = path.join(current, entry.name);
       if (entry.isDirectory()) {
-        if (!EXCLUDED_DIRECTORIES.has(entry.name)) visit(full);
+        if (!VCS_DIRECTORIES.has(entry.name)) visit(full);
       } else if (entry.isFile() && entry.name.endsWith(".md")) {
         files.push(full);
       }
@@ -677,6 +682,7 @@ function inspectDocument(filePath, bundleRoot, projectRoot, diagnostics, evaluat
 }
 
 export function inspectOkfBundle(bundleRoot, projectRoot, diagnostics, options = {}) {
+  const start = diagnostics.length;
   const evaluationDate = options.evaluationDate ?? new Date().toISOString().slice(0, 10);
   const absoluteRoot = path.resolve(bundleRoot);
   let stat;
@@ -728,10 +734,7 @@ export function inspectOkfBundle(bundleRoot, projectRoot, diagnostics, options =
     if (isStaleAtDate(frontmatter.stale_after, evaluationDate)) stale += 1;
   }
   const unknownFields = [...fieldNames].filter((field) => !KNOWN_OKF_FIELDS.has(field)).sort();
-  const relevantErrors = diagnostics.filter((item) => item.severity === "error" && (
-    item.file === displayPath(absoluteRoot, projectRoot)
-    || documents.some((document) => item.file === document.file)
-  ));
+  const relevantErrors = diagnostics.slice(start).filter((item) => item.severity === "error");
   return {
     root: displayPath(absoluteRoot, projectRoot),
     okfVersion: SUPPORTED_OKF_VERSION,
@@ -759,9 +762,46 @@ function loadYamlFile(filePath, diagnostics, projectRoot, code) {
   return parseYamlMapping(source, displayPath(filePath, projectRoot), diagnostics, { code });
 }
 
-function validateManifest(data, manifestPath, projectRoot, diagnostics) {
+function validConditionalAbsence(manifest, requirement) {
+  // Only conditional catalogue rows can be inapplicable. The renderer and
+  // citation gates must still establish absence on the actual reader surface.
+  if (requirement === "DKBWS-LINK-002") return true;
+  if (requirement === "DKBWS-HUMAN-002" || requirement === "DKBWS-HUMAN-004") {
+    return !manifest.roles?.governing_question && !manifest.capabilities?.governing_question;
+  }
+  return false;
+}
+
+function exceptionProblem(manifest, entry, evaluationDate) {
+  if (entry.status === "waived" || entry.status === "not-applicable") {
+    if (isDateOnly(entry.expires) && entry.expires <= evaluationDate) {
+      return ["012", "expires", "The exception has expired. Review it before making a conformance claim."];
+    }
+    if (isDateOnly(entry.reviewed_at) && entry.reviewed_at > evaluationDate) {
+      return ["013", "reviewed_at", "The review date is later than the evaluation date."];
+    }
+    if (entry.status === "not-applicable" && !validConditionalAbsence(manifest, entry.requirement)) {
+      return ["014", "status", "The catalogue or the declared capabilities contradict this inapplicability claim."];
+    }
+  }
+  return null;
+}
+
+function validateManifest(data, manifestPath, projectRoot, diagnostics, evaluationDate) {
   const file = displayPath(manifestPath, projectRoot);
   if (!data) return;
+  // Keep the CLI in step with the released schema as well as the more
+  // specific diagnostics and filesystem checks below.
+  manifestValidator ??= new Ajv2020({ strict: false, allErrors: true }).compile(
+    JSON.parse(readFileSync(path.join(STANDARD_ROOT, "schema/manifest-v1.json"), "utf8")),
+  );
+  if (!manifestValidator(data)) {
+    for (const error of manifestValidator.errors) {
+      addDiagnostic(diagnostics, "DKBWS-MANIFEST-SCHEMA-002", "error", `Manifest ${error.instancePath || "/"} ${error.message}.`, {
+        requirement: "DKBWS-CORE-002", file, field: error.instancePath || "/",
+      });
+    }
+  }
   for (const key of MANIFEST_TOP_LEVEL_KEYS) {
     if (!(key in data)) {
       addDiagnostic(diagnostics, "DKBWS-MANIFEST-001", "error", `Manifest is missing required field \`${key}\`.`, {
@@ -964,14 +1004,21 @@ function validateManifest(data, manifestPath, projectRoot, diagnostics) {
           field: `${field}.reason`,
         });
       }
-      if (entry.expires !== undefined && !isDateOnly(String(entry.expires))) {
+      const problem = exceptionProblem(data, entry, evaluationDate);
+      if (problem) {
+        const [code, key, message] = problem;
+        addDiagnostic(diagnostics, `DKBWS-MANIFEST-DEVIATION-${code}`, "error", message, {
+          requirement: "DKBWS-CORE-002", file, field: `${field}.${key}`,
+        });
+      }
+      if (entry.expires !== undefined && !isDateOnly(entry.expires)) {
         addDiagnostic(diagnostics, "DKBWS-MANIFEST-DEVIATION-006", "error", `${field}.expires must be an ISO date.`, {
           requirement: "DKBWS-CORE-002",
           file,
           field: `${field}.expires`,
         });
       }
-      if (entry.reviewed_at !== undefined && !isDateOnly(String(entry.reviewed_at))) {
+      if (entry.reviewed_at !== undefined && !isDateOnly(entry.reviewed_at)) {
         addDiagnostic(diagnostics, "DKBWS-MANIFEST-DEVIATION-008", "error", `${field}.reviewed_at must be an ISO date.`, {
           requirement: "DKBWS-CORE-002",
           file,
@@ -994,7 +1041,7 @@ function validateManifest(data, manifestPath, projectRoot, diagnostics) {
             remediation: "Name the person or governing body that authorized the waiver.",
           });
         }
-        const hasExpiryOrReview = isDateOnly(String(entry.expires ?? "")) || isDateOnly(String(entry.reviewed_at ?? ""));
+        const hasExpiryOrReview = isDateOnly(entry.expires) || isDateOnly(entry.reviewed_at);
         if (!hasExpiryOrReview) {
           addDiagnostic(diagnostics, "DKBWS-MANIFEST-DEVIATION-011", "error", `${field} is waived but has neither a valid expiry nor review date.`, {
             requirement: "DKBWS-CORE-002",
@@ -1045,7 +1092,7 @@ function resolveProject(options, diagnostics) {
   const manifest = manifestPath
     ? loadYamlFile(manifestPath, diagnostics, projectRoot, "DKBWS-MANIFEST-YAML-001")
     : null;
-  if (manifestPath) validateManifest(manifest, manifestPath, projectRoot, diagnostics);
+  if (manifestPath) validateManifest(manifest, manifestPath, projectRoot, diagnostics, options.evaluationDate);
 
   let bundleRoots = [];
   if (options.bundles?.length) {
@@ -1244,17 +1291,17 @@ function validDeviationOverlay(entry, duplicate) {
   if (!DEVIATION_STATES.has(entry.status)) return false;
   if (typeof entry.reason !== "string" || entry.reason.trim() === "") return false;
   if (Object.keys(entry).some((key) => !DEVIATION_KEYS.has(key))) return false;
-  if (entry.expires !== undefined && !isDateOnly(String(entry.expires))) return false;
-  if (entry.reviewed_at !== undefined && !isDateOnly(String(entry.reviewed_at))) return false;
+  if (entry.expires !== undefined && !isDateOnly(entry.expires)) return false;
+  if (entry.reviewed_at !== undefined && !isDateOnly(entry.reviewed_at)) return false;
   if (entry.authority !== undefined && (typeof entry.authority !== "string" || entry.authority.trim() === "")) return false;
   if (entry.status === "waived") {
     if (typeof entry.authority !== "string" || entry.authority.trim() === "") return false;
-    if (!isDateOnly(String(entry.expires ?? "")) && !isDateOnly(String(entry.reviewed_at ?? ""))) return false;
+    if (!isDateOnly(entry.expires) && !isDateOnly(entry.reviewed_at)) return false;
   }
   return true;
 }
 
-export function manifestDeviationOverlays(manifest) {
+export function manifestDeviationOverlays(manifest, evaluationDate = new Date().toISOString().slice(0, 10)) {
   if (!Array.isArray(manifest?.deviations)) return new Map();
   const counts = new Map();
   for (const entry of manifest.deviations) {
@@ -1263,12 +1310,13 @@ export function manifestDeviationOverlays(manifest) {
     }
   }
   return new Map(manifest.deviations
-    .filter((entry) => validDeviationOverlay(entry, counts.get(entry?.requirement) > 1))
+    .filter((entry) => validDeviationOverlay(entry, counts.get(entry?.requirement) > 1)
+      && !exceptionProblem(manifest, entry, evaluationDate))
     .map((entry) => [entry.requirement, entry]));
 }
 
 function applyDeviationOverlay(result, overlay) {
-  if (!overlay) return result;
+  if (!overlay || result.status === "fail") return result;
   let status;
   if (overlay.status === "waived") status = "waived";
   else if (overlay.status === "not-applicable") status = "not-applicable";
@@ -1290,12 +1338,12 @@ function applyDeviationOverlay(result, overlay) {
   };
 }
 
-export function applyManifestDeviationOverlays(results, manifest) {
-  const overlays = manifestDeviationOverlays(manifest);
+export function applyManifestDeviationOverlays(results, manifest, evaluationDate) {
+  const overlays = manifestDeviationOverlays(manifest, evaluationDate);
   return results.map((result) => applyDeviationOverlay(result, overlays.get(result.requirement)));
 }
 
-function requirementResults(profile, resolved, diagnostics, bundles, roleScan) {
+function requirementResults(profile, resolved, diagnostics, bundles, roleScan, evaluationDate) {
   const required = profile?.requirements ?? [];
   const checks = new Map([
     ["DKBWS-CORE-001", {
@@ -1308,7 +1356,9 @@ function requirementResults(profile, resolved, diagnostics, bundles, roleScan) {
       evidence: ["manifest-declaration"],
     }],
     ["DKBWS-OKF-001", {
-      status: bundles.length > 0 && bundles.every((bundle) => bundle?.conformant) ? "pass" : "fail",
+      status: bundles.length > 0 && bundles.every((bundle) => bundle?.conformant)
+        && !diagnostics.some((item) => item.severity === "error" && item.requirement === "DKBWS-OKF-001")
+        ? "pass" : "fail",
       evidence: bundles.map((_, index) => `okf-bundle-${index + 1}`),
     }],
     ["DKBWS-OKF-002", {
@@ -1346,7 +1396,7 @@ function requirementResults(profile, resolved, diagnostics, bundles, roleScan) {
       ...checks.get(requirement),
     };
   });
-  return applyManifestDeviationOverlays(results, resolved.manifest);
+  return applyManifestDeviationOverlays(results, resolved.manifest, evaluationDate);
 }
 
 function sortDiagnostics(diagnostics) {
@@ -1446,7 +1496,7 @@ export function inspectProject(options = {}) {
   const diagnostics = [];
   const evaluationDate = options.evaluationDate ?? new Date().toISOString().slice(0, 10);
   if (!isDateOnly(evaluationDate)) throw new CliUsageError("--date must use YYYY-MM-DD.");
-  const resolved = resolveProject(options, diagnostics);
+  const resolved = resolveProject({ ...options, evaluationDate }, diagnostics);
   const bundles = resolved.bundleRoots
     .map((root) => inspectOkfBundle(root, resolved.projectRoot, diagnostics, { evaluationDate }))
     .filter(Boolean);
@@ -1464,9 +1514,10 @@ export function inspectProject(options = {}) {
   const errors = diagnostics.filter((item) => item.severity === "error").length;
   const warnings = diagnostics.filter((item) => item.severity === "warning").length;
   const info = diagnostics.filter((item) => item.severity === "info").length;
-  const requirements = requirementResults(profile, resolved, diagnostics, bundles, roleScan);
-  const complete = requirements.length > 0 && requirements.every((result) => ["pass", "waived", "not-applicable"].includes(result.status));
+  const requirements = requirementResults(profile, resolved, diagnostics, bundles, roleScan, evaluationDate);
   const requirementFailure = requirements.some((result) => result.status === "fail");
+  const failed = errors > 0 || requirementFailure || (options.strict === true && warnings > 0);
+  const complete = !failed && requirements.length > 0 && requirements.every((result) => ["pass", "waived", "not-applicable"].includes(result.status));
   const okfConformant = bundles.length > 0 && bundles.every((bundle) => bundle.conformant);
   const evidence = narrowEvidence(resolved, bundles, roleScan);
   const outstandingManualChecks = manualChecks(requirements);
@@ -1504,10 +1555,10 @@ export function inspectProject(options = {}) {
         architecture: process.arch,
       },
       result: {
-        status: errors > 0 || requirementFailure ? "fail" : (complete ? "pass" : "partial"),
+        status: failed ? "fail" : (complete ? "pass" : "partial"),
         strict: options.strict === true,
         evaluation: outstandingManualChecks.length === 0 ? "complete" : "incomplete",
-        conformance: errors > 0 || requirementFailure ? "nonconformant" : (complete ? "conformant" : "partial"),
+        conformance: failed ? "nonconformant" : (complete ? "conformant" : "partial"),
       },
       canonicalMutation: {
         status: "not-checked",
@@ -1518,11 +1569,11 @@ export function inspectProject(options = {}) {
     evidence,
     outstandingManualChecks,
     summary: {
-      status: errors === 0 && !requirementFailure ? (complete ? "conformant" : "partial") : "nonconformant",
+      status: failed ? "nonconformant" : (complete ? "conformant" : "partial"),
       errors,
       warnings,
       info,
-      strictFailure: errors > 0 || requirementFailure || (options.strict === true && warnings > 0),
+      strictFailure: failed,
       profileComplete: complete,
       evaluationComplete: outstandingManualChecks.length === 0,
       markdown: bundles.reduce((total, bundle) => total + bundle.counts.markdown, 0),

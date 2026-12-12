@@ -387,6 +387,9 @@ function lifecycleStateDiagnostics(record, file) {
   }
   if (workflow.upstream?.decision === "pending") {
     requireNull(workflow.upstream, ["decidedAt", "decisionRevision", "evidence", "rationale"], "Pending upstream decision");
+    if (workflow.release?.status !== "pending") {
+      diagnostics.push(diagnostic("DKBWS-PROP-STATE-TRANSITION-001", "error", "A pending decision requires a pending release.", { file }));
+    }
     if (workflow.upstream.classification !== "pending" || (workflow.acceptance?.requirementIds?.length ?? 0) !== 0) {
       diagnostics.push(diagnostic("DKBWS-PROP-STATE-TRANSITION-001", "error", "Pending upstream decision cannot retain a classification or accepted requirements.", { file }));
     }
@@ -397,6 +400,9 @@ function lifecycleStateDiagnostics(record, file) {
       "An upstream decision requires exact governed issue linkage; historical pre-registry intake is allowed only in the Standard registry.",
       { file },
     ));
+  }
+  if (["rejected", "withdrawn"].includes(workflow.upstream?.decision) && workflow.upstream.classification === "pending") {
+    diagnostics.push(diagnostic("DKBWS-PROP-STATE-TRANSITION-001", "error", "A terminal decision requires an explicit classification.", { file }));
   }
   if (workflow.upstream?.decision === "accepted") {
     const requirementIds = workflow.acceptance?.requirementIds ?? [];
@@ -411,6 +417,9 @@ function lifecycleStateDiagnostics(record, file) {
   }
   if (["pending", "not-applicable"].includes(workflow.release?.status)) {
     requireNull(workflow.release, ["tag", "revision", "recordedAt", "registryRevision"], `${workflow.release.status} release`);
+  }
+  if (workflow.release?.status === "included" && workflow.release.registryRevision === workflow.release.revision) {
+    diagnostics.push(diagnostic("DKBWS-PROP-REGISTRY-ANCESTRY-001", "error", "The release and its later registry revision cannot be the same commit.", { file }));
   }
   if (workflow.release?.status === "included" && workflow.upstream?.decision !== "accepted") {
     diagnostics.push(diagnostic("DKBWS-PROP-STATE-TRANSITION-001", "error", "Release inclusion requires an accepted upstream decision.", { file }));
@@ -543,6 +552,31 @@ function adoptionProvenanceDiagnostics(record, root, file) {
   }
 }
 
+// Keep the exact public form beside the consumer record. It is evidence after
+// submission. Unsubmitted drafts must always use the current contract instead.
+function formArchive(root, digest) {
+  if (!/^[0-9a-f]{64}$/.test(digest)) throw new ProposalSafetyError("DKBWS-PROP-FORM-SHA-001", "Invalid issue form digest.");
+  const directory = path.join(root, PROPOSAL_DIRECTORY);
+  const file = path.join(directory, "forms", `${digest}.yml`);
+  for (const target of [directory, path.dirname(file), file]) {
+    if (existsSync(target) && lstatSync(target).isSymbolicLink()) {
+      throw new ProposalSafetyError("DKBWS-PROP-PATH-001", "The proposal form archive cannot contain symbolic links.");
+    }
+  }
+  if (existsSync(file) && sha256(readFileSync(file)) !== digest) {
+    throw new ProposalSafetyError("DKBWS-PROP-FORM-SHA-001", "The archived form differs from its recorded digest.");
+  }
+  return file;
+}
+
+function approvedForm(root, record, currentSource) {
+  if (record.workflow.issue.status === "not-submitted") return currentSource;
+  const archived = formArchive(root, record.target.issueFormSha256);
+  // Legacy records can still use their exact pinned versioned form. The digest
+  // checks below refuse missing bytes when that form has since changed.
+  return existsSync(archived) ? readFileSync(archived, "utf8") : currentSource;
+}
+
 export function inspectRecord(record, {
   root = process.cwd(),
   file = null,
@@ -610,7 +644,7 @@ export function inspectRecord(record, {
 
   let rendered = null;
   try {
-    rendered = renderIssuePayload(record, { formSource });
+    rendered = renderIssuePayload(record, { formSource: approvedForm(root, record, formSource) });
   } catch (error) {
     diagnostics.push(diagnostic(error.code ?? "DKBWS-PROP-FORM-CONTRACT-001", "error", error.message, { file: relativeFile }));
   }
@@ -759,11 +793,17 @@ export function registryDiagnostics(registry, file = REGISTRY_PATH) {
     diagnostics.push(diagnostic("DKBWS-PROP-REGISTRY-ORDER-001", "error", "Registry entries must be codepoint-sorted by proposal ID.", { file }));
   }
   for (const entry of registry.entries) {
+    if (["rejected", "withdrawn"].includes(entry.decision) && entry.classification === "pending") {
+      diagnostics.push(diagnostic("DKBWS-PROP-STATE-TRANSITION-001", "error", `${entry.id} requires an explicit final classification.`, { file }));
+    }
+    if (entry.release.status !== "included" && ["tag", "revision", "recordedAt"].some((field) => entry.release[field] !== null)) {
+      diagnostics.push(diagnostic("DKBWS-PROP-STATE-TRANSITION-001", "error", `${entry.id} has release metadata without release inclusion.`, { file }));
+    }
     if (entry.marker !== markerFor(entry.id)) diagnostics.push(diagnostic("DKBWS-PROP-MARKER-001", "error", `Registry marker is not derived from ${entry.id}.`, { file }));
     if (JSON.stringify(entry.acceptedRequirements) !== JSON.stringify([...entry.acceptedRequirements].sort(CODEPOINT_SORT))) {
       diagnostics.push(diagnostic("DKBWS-PROP-REGISTRY-ORDER-001", "error", `${entry.id} accepted requirements must be codepoint-sorted.`, { file }));
     }
-    if (entry.intakeMode === "governed-issue" && entry.issue === null) {
+    if (entry.intakeMode === "governed-issue" && (!entry.issue || entry.issue.url !== `${TARGET_REPOSITORY}/issues/${entry.issue.number}`)) {
       diagnostics.push(diagnostic("DKBWS-PROP-STATE-TRANSITION-001", "error", `${entry.id} governed intake requires an exact issue linkage.`, { file }));
     }
   }
@@ -809,6 +849,8 @@ export function prepareProposal({ root = process.cwd(), selector, now = new Date
     body: postRender.payload.body,
     sha256: postRender.digest,
   };
+  const archive = formArchive(root, postRender.formSha256);
+  if (!existsSync(archive)) atomicWrite(archive, loadFormContract({ source: formSource }).source);
   writeRecordIfChanged(file, updated);
   const outputFile = path.join(root, GENERATED_DIRECTORY, `${updated.id}.json`);
   assertIgnoredOutput(root, outputFile);
@@ -819,6 +861,9 @@ export function prepareProposal({ root = process.cwd(), selector, now = new Date
 export function approveProposal({ root = process.cwd(), selector, digest, authority, now = new Date(), formSource = null } = {}) {
   if (!authority) throw new ProposalUsageError("Approval requires --by <authority>.");
   const { file, record } = findRecord(root, selector);
+  if (record.workflow.issue.status !== "not-submitted") {
+    throw new ProposalSafetyError("DKBWS-PROP-STATE-TRANSITION-001", "Submission freezes the approved payload and authority.");
+  }
   const rendered = renderIssuePayload(record, { formSource });
   if (record.workflow.payload.status !== "prepared"
     || record.workflow.payload.digest !== rendered.digest
@@ -870,12 +915,19 @@ export async function linkIssue({ root = process.cwd(), selector, issueUrl, remo
   if (record.workflow.issue.status === "linked") {
     throw new ProposalSafetyError("DKBWS-PROP-STATE-TRANSITION-001", "Issue linkage is terminal in workflow v1.");
   }
-  const rendered = renderIssuePayload(record, { formSource });
+  const inspected = inspectRecord(record, { root, file, formSource, allRecords: loadRecordEntries(root) });
+  const errors = inspected.diagnostics.filter((item) => item.severity === "error");
+  if (errors.length) throwDiagnostics("Issue linkage refused", errors);
+  const rendered = inspected.payload;
   requireCurrentApproval(record, rendered);
   const parsed = parseIssueUrl(issueUrl);
+  const matches = await remote.searchIssues(record.workflow.payload.marker);
+  if (matches.length !== 1 || matches[0].html_url !== issueUrl || matches[0].number !== parsed.number
+    || !matchesApprovedIssue(matches[0], record, rendered)) {
+    throw new ProposalSafetyError("DKBWS-PROP-ISSUE-MARKER-001", "Linkage requires one exact open or closed issue with the approved payload.");
+  }
   const issue = await remote.getIssue(parsed.number);
-  const observedIdentity = parseIssueUrl(issue?.html_url ?? issueUrl);
-  if (issue?.number !== parsed.number || observedIdentity.number !== parsed.number) {
+  if (issue?.number !== parsed.number || issue?.html_url !== issueUrl || issue.pull_request || !["open", "closed"].includes(issue.state)) {
     throw new ProposalSafetyError("DKBWS-PROP-ISSUE-LINK-001", "Remote issue identity does not match the exact requested Standard issue URL.");
   }
   const remotePayload = issuePayload(issue, record.target.repository);
@@ -900,9 +952,45 @@ export async function linkIssue({ root = process.cwd(), selector, issueUrl, remo
   return { file, record: updated, issue, digest };
 }
 
-export function recordDecision({
+function matchesDecision(entry, record) {
+  const { workflow, origin } = record;
+  return entry?.intakeMode === "governed-issue" && entry.id === record.id
+    && entry.marker === workflow.payload.marker
+    && entry.issue?.number === workflow.issue.number && entry.issue?.url === workflow.issue.url
+    && ["project", "publicUrl", "implementationCommit", "pinnedStandardRevision"].every((field) => entry.origin?.[field] === origin[field])
+    && entry.decision === workflow.upstream.decision
+    && entry.decisionRevision === workflow.upstream.decisionRevision
+    && entry.classification === workflow.upstream.classification
+    && JSON.stringify(entry.acceptedRequirements) === JSON.stringify(workflow.acceptance.requirementIds);
+}
+
+async function verifyDecision(remote, record, registryRevision) {
+  const { decisionRevision } = record.workflow.upstream;
+  if (!remote || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(registryRevision ?? "")) {
+    throw new ProposalUsageError("Decision verification requires the full --registry-revision and a read-only remote.");
+  }
+  if (await remote.resolveRevision(decisionRevision) !== decisionRevision
+    || await remote.resolveRevision(registryRevision) !== registryRevision
+    || registryRevision === decisionRevision || await remote.isDescendant(decisionRevision, registryRevision) !== true) {
+    throw new ProposalSafetyError("DKBWS-PROP-REGISTRY-ANCESTRY-001", "The exact ledger must strictly descend from the resolved decision commit.");
+  }
+  const registry = await remote.getRegistry(registryRevision);
+  if (!registry || registryDiagnostics(registry).length
+    || !matchesDecision(registry.entries.find((entry) => entry.id === record.id), record)) {
+    throw new ProposalSafetyError("DKBWS-PROP-REGISTRY-MAPPING-001", "The exact ledger does not establish this proposal identity and decision.");
+  }
+}
+
+// Validate the original state before a terminal write can replace invalid evidence.
+function requireValidInput(root, file, record, formSource = null) {
+  const { diagnostics } = inspectRecord(record, { root, file, formSource, allRecords: loadRecordEntries(root) });
+  const errors = diagnostics.filter((item) => item.severity === "error");
+  if (errors.length) throwDiagnostics("Invalid proposal before transition", errors);
+}
+
+export async function recordDecision({
   root = process.cwd(), selector, decision, classification, decisionRevision, evidence, rationale,
-  requirementIds = [], now = new Date(), formSource = null,
+  requirementIds = [], now = new Date(), formSource = null, registryRevision, remote,
 } = {}) {
   if (!["accepted", "rejected", "withdrawn"].includes(decision)) throw new ProposalUsageError("Decision must be accepted, rejected, or withdrawn.");
   if (!["experimental", "project-specific", "reusable", "preferred", "core"].includes(classification)) {
@@ -917,13 +1005,14 @@ export function recordDecision({
   if (record.workflow.issue.status !== "linked") {
     throw new ProposalSafetyError("DKBWS-PROP-STATE-TRANSITION-001", "A v1 consumer proposal requires an exact governed issue linkage before an upstream decision can be recorded.");
   }
+  requireValidInput(root, file, record, formSource);
   const updated = structuredClone(record);
   updated.workflow.upstream = {
     classification,
     decision,
     decidedAt: iso(now),
     decisionRevision,
-    evidence,
+    evidence: `${evidence}\n\nLedger: ${TARGET_REPOSITORY}/blob/${registryRevision}/${REGISTRY_PATH}`,
     rationale,
   };
   updated.workflow.acceptance.requirementIds = decision === "accepted" ? [...new Set(requirementIds)].sort(CODEPOINT_SORT) : [];
@@ -942,11 +1031,16 @@ export function recordDecision({
   });
   const errors = validation.diagnostics.filter((item) => item.severity === "error");
   if (errors.length) throwDiagnostics("Decision recording refused", errors);
+  await verifyDecision(remote, updated, registryRevision);
+  const current = await remote.getRegistry();
+  if (!current || registryDiagnostics(current).length || !matchesDecision(current.entries.find((entry) => entry.id === updated.id), updated)) {
+    throw new ProposalSafetyError("DKBWS-PROP-REGISTRY-MAPPING-001", "The published registry does not confirm the exact ledger decision.");
+  }
   writeRecordIfChanged(file, updated);
   return { file, record: updated };
 }
 
-async function verifiedReleaseEvidence({ remote, tag, revision, registryRevision, proposalId, requirements }) {
+async function verifiedReleaseEvidence({ remote, tag, revision, registryRevision, record }) {
   if (!remote) throw new ProposalUsageError("Release verification requires a read-only remote adapter.");
   for (const method of ["resolveTag", "resolveRevision", "isDescendant", "getRelease", "getRegistry"]) {
     if (typeof remote[method] !== "function") {
@@ -979,7 +1073,7 @@ async function verifiedReleaseEvidence({ remote, tag, revision, registryRevision
       `Could not prove registry revision ${registryRevision} descends from release revision ${revision} (${error.message}).`,
     );
   }
-  if (descendsFromRelease !== true) {
+  if (registryRevision === revision || descendsFromRelease !== true) {
     throw new ProposalSafetyError(
       "DKBWS-PROP-REGISTRY-ANCESTRY-001",
       `Registry revision ${registryRevision} does not descend from release revision ${revision}.`,
@@ -1025,9 +1119,8 @@ async function verifiedReleaseEvidence({ remote, tag, revision, registryRevision
     ? registryDiagnostics(registry, `remote ${REGISTRY_PATH}@${registryRevision}`).filter((item) => item.severity === "error")
     : [diagnostic("DKBWS-PROP-REGISTRY-REVISION-001", "error", `Registry bytes are unavailable at exact revision ${registryRevision}.`)];
   if (registryErrors.length) throwDiagnostics("Release verification refused", registryErrors);
-  const entry = registry.entries.find((candidate) => candidate.id === proposalId);
-  if (!entry || entry.decision !== "accepted"
-    || JSON.stringify(entry.acceptedRequirements) !== JSON.stringify(requirements)
+  const entry = registry.entries.find((candidate) => candidate.id === record.id);
+  if (!matchesDecision(entry, record) || entry.decision !== "accepted"
     || entry.release?.status !== "included" || entry.release.tag !== tag || entry.release.revision !== revision) {
     throw new ProposalSafetyError(
       "DKBWS-PROP-RELEASE-001",
@@ -1045,13 +1138,13 @@ export async function recordRelease({ root = process.cwd(), selector, tag, revis
     if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(value ?? "")) throw new ProposalUsageError(`${label} must be a full immutable commit.`);
   }
   if (!/^v[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/.test(tag ?? "")) throw new ProposalUsageError("Release tag is invalid.");
+  requireValidInput(root, file, record);
   await verifiedReleaseEvidence({
     remote,
     tag,
     revision,
     registryRevision,
-    proposalId: record.id,
-    requirements: record.workflow.acceptance.requirementIds,
+    record,
   });
   const updated = structuredClone(record);
   updated.workflow.release = { status: "included", tag, revision, recordedAt: iso(now), registryRevision };
@@ -1074,6 +1167,7 @@ export function recordAdoption({
   for (const [label, value] of [["from Standard revision", fromStandardRevision], ["to Standard revision", toStandardRevision], ["consumer revision", consumerRevision]]) {
     if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(value ?? "")) throw new ProposalUsageError(`${label} must be a full immutable commit.`);
   }
+  requireValidInput(root, file, record);
   if (!commitExists(root, consumerRevision)) {
     throw new ProposalSafetyError("DKBWS-PROP-ADOPTION-AUTHORITY-001", "Consumer adoption commit does not resolve in this repository.");
   }
@@ -1228,8 +1322,13 @@ export function createGitHubRemote(repository = TARGET_REPOSITORY, { fetchImpl =
     return Buffer.from(value.content.replace(/\s/g, ""), "base64");
   };
   const search = async (query) => {
-    const response = await get(`https://api.github.com/search/issues?q=${encodeURIComponent(`repo:${owner}/${repo} ${query}`)}&per_page=100`);
-    return (await response.json()).items ?? [];
+    const response = await get(`https://api.github.com/search/issues?q=${encodeURIComponent(`repo:${owner}/${repo} is:issue ${query}`)}&per_page=100`);
+    const result = await response.json();
+    if (result?.incomplete_results !== false || !Array.isArray(result.items)
+      || result.total_count !== result.items.length || result.items.some((item) => !item || item.pull_request)) {
+      throw new ProposalSafetyError("DKBWS-PROP-REMOTE-READ-001", "GitHub issue search was incomplete, truncated or invalid. Reconcile by marker.");
+    }
+    return result.items;
   };
   return {
     async getForm() { return content(".github/ISSUE_TEMPLATE/standard-change.yml"); },
@@ -1274,6 +1373,14 @@ export function createGitHubRemote(repository = TARGET_REPOSITORY, { fetchImpl =
   };
 }
 
+function matchesApprovedIssue(issue, record, rendered) {
+  return Number.isSafeInteger(issue?.number) && issue.number > 0 && !issue.pull_request
+    && ["open", "closed"].includes(issue.state)
+    && issue.html_url === `${TARGET_REPOSITORY}/issues/${issue.number}`
+    && countOccurrences(issue.body ?? "", record.workflow.payload.marker) === 1
+    && payloadDigest(issuePayload(issue, record.target.repository)) === rendered.digest;
+}
+
 export async function openProposal({ root = process.cwd(), selector, remote, formSource = null } = {}) {
   const { file, record } = findRecord(root, selector);
   const inspected = inspectRecord(record, { root, file, formSource, allRecords: loadRecordEntries(root) });
@@ -1281,6 +1388,18 @@ export async function openProposal({ root = process.cwd(), selector, remote, for
   if (errors.length) throwDiagnostics("Open refused", errors);
   const rendered = inspected.payload;
   requireCurrentApproval(record, rendered);
+  const matches = await remote.searchIssues(record.workflow.payload.marker);
+  if (matches.length > 1) throw new ProposalSafetyError("DKBWS-PROP-REMOTE-DUPLICATE-001", `Stable marker matches ${matches.length} open or closed issues.`);
+  if (matches.length === 1) {
+    if (!matchesApprovedIssue(matches[0], record, rendered)
+      || (record.workflow.issue.status === "linked" && matches[0].html_url !== record.workflow.issue.url)) {
+      throw new ProposalSafetyError("DKBWS-PROP-ISSUE-PAYLOAD-001", "Marker hit conflicts with the approved issue. Reconcile manually.");
+    }
+    return { status: "reconcile-existing", readOnly: true, writesPerformed: false, record, payload: rendered, issue: matches[0], url: null, titleMatches: [] };
+  }
+  if (record.workflow.issue.status !== "not-submitted") {
+    throw new ProposalSafetyError("DKBWS-PROP-ISSUE-MARKER-001", "Submission already observed. Reconcile the marker before proceeding. Do not resubmit.");
+  }
   let remoteForm;
   try {
     remoteForm = await remote.getForm();
@@ -1315,11 +1434,6 @@ export async function openProposal({ root = process.cwd(), selector, remote, for
       unavailable.details = payloadReview(rendered);
       throw unavailable;
     }
-  }
-  const matches = await remote.searchIssues(record.workflow.payload.marker);
-  if (matches.length > 1) throw new ProposalSafetyError("DKBWS-PROP-REMOTE-DUPLICATE-001", `Stable marker matches ${matches.length} open or closed issues.`);
-  if (matches.length === 1) {
-    return { status: "reconcile-existing", readOnly: true, writesPerformed: false, record, payload: rendered, issue: matches[0], url: null, titleMatches: [] };
   }
   const titleMatches = await remote.searchTitle(rendered.payload.title);
   return {
@@ -1361,22 +1475,24 @@ export async function syncCheck({ root = process.cwd(), remote, formSource = nul
   }
   for (const result of local.records) {
     const { record, payload } = result;
-    if (payload && record.workflow.payload.status === "prepared") {
+    if (!record?.workflow || result.diagnostics.some((item) => item.severity === "error")) continue;
+    if (payload && record.workflow.payload.status === "prepared" && record.workflow.issue.status === "not-submitted") {
       try {
         const remoteForm = await remote.getForm();
         if (sha256(remoteForm) !== payload.formSha256) diagnostics.push(diagnostic("DKBWS-PROP-FORM-UNPUBLISHED-001", "error", `Published form does not match ${record.id}'s prepared form.`));
       } catch (error) {
         diagnostics.push(diagnostic("DKBWS-PROP-FORM-UNPUBLISHED-001", "error", `Published form cannot be read for ${record.id}: ${error.message}`));
       }
+    }
+    if (payload && record.workflow.payload.status === "prepared") {
       const matches = await remote.searchIssues(record.workflow.payload.marker);
       if (matches.length > 1) diagnostics.push(diagnostic("DKBWS-PROP-REMOTE-DUPLICATE-001", "error", `${record.id} marker matches ${matches.length} issues.`));
       else if (matches.length === 1 && record.workflow.issue.status !== "linked") diagnostics.push(diagnostic("DKBWS-PROP-ISSUE-UNLINKED-001", "warning", `${record.id} has one marker match and can be linked to ${matches[0].html_url}.`));
-      else if (matches.length === 0 && record.workflow.issue.status === "linked") diagnostics.push(diagnostic("DKBWS-PROP-ISSUE-MARKER-001", "error", `${record.id} linked issue marker could not be reconciled.`));
+      else if (matches.length === 0 && record.workflow.issue.status !== "not-submitted") diagnostics.push(diagnostic("DKBWS-PROP-ISSUE-MARKER-001", "error", `${record.id} linked issue marker could not be reconciled.`));
       else if (matches.length === 1 && record.workflow.issue.status === "linked") {
         const match = matches[0];
         const exactIdentity = match.html_url === record.workflow.issue.url && match.number === record.workflow.issue.number;
-        const exactDigest = countOccurrences(match.body ?? "", record.workflow.payload.marker) === 1
-          && payloadDigest(issuePayload(match, record.target.repository)) === payload.digest;
+        const exactDigest = matchesApprovedIssue(match, record, payload);
         if (!exactIdentity || !exactDigest) {
           diagnostics.push(diagnostic("DKBWS-PROP-ISSUE-PAYLOAD-001", "error", `${record.id} marker match is not the exact recorded issue and approved payload.`));
         }
@@ -1390,18 +1506,23 @@ export async function syncCheck({ root = process.cwd(), remote, formSource = nul
           tag: record.workflow.release.tag,
           revision: record.workflow.release.revision,
           registryRevision: record.workflow.release.registryRevision,
-          proposalId: record.id,
-          requirements: record.workflow.acceptance.requirementIds,
+          record,
         });
       } catch (error) {
         diagnostics.push(diagnostic(error.code ?? "DKBWS-PROP-RELEASE-001", "error", error.message));
       }
     }
-    if (record.workflow.upstream.decision === "accepted") {
-      if (!registryEntry) {
-        diagnostics.push(diagnostic("DKBWS-PROP-REGISTRY-MAPPING-001", "error", `${record.id} is locally accepted but absent from the published registry.`));
-      } else if (registryEntry.decision !== "accepted"
-        || JSON.stringify(registryEntry.acceptedRequirements) !== JSON.stringify(record.workflow.acceptance.requirementIds)) {
+    if (record.workflow.upstream.decision !== "pending") {
+      const ledger = record.workflow.upstream.evidence?.match(/\nLedger: https:\/\/github\.com\/denchco\/knowledge-base-wiki-standard\/blob\/([0-9a-f]{40}|[0-9a-f]{64})\/standard-proposals\/registry\.json$/);
+      try {
+        if (ledger) await verifyDecision(remote, record, ledger[1]);
+        else if (await remote.resolveRevision(record.workflow.upstream.decisionRevision) !== record.workflow.upstream.decisionRevision) {
+          throw new ProposalSafetyError("DKBWS-PROP-REGISTRY-REVISION-001", "The recorded decision commit did not resolve.");
+        }
+      } catch (error) {
+        diagnostics.push(diagnostic(error.code ?? "DKBWS-PROP-REGISTRY-REVISION-001", "error", error.message));
+      }
+      if (!matchesDecision(registryEntry, record)) {
         diagnostics.push(diagnostic("DKBWS-PROP-REGISTRY-MAPPING-001", "error", `${record.id} published decision or accepted-requirement mapping differs from the tracked record.`));
       }
     } else if (registryEntry && registryEntry.decision !== record.workflow.upstream.decision) {

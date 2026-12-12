@@ -69,7 +69,7 @@ export function createUpdateReview({ targetRoot, recipe, decisions, standardRoot
   }
   git(standardRoot, ["merge-base", "--is-ancestor", recipe.from.revision, recipe.to.revision]);
   if (recipe.from.revision === recipe.to.revision) throw new Error("Select a strictly newer release.");
-  const changed = text(standardRoot, ["diff", "--name-only", recipe.from.revision, recipe.to.revision]).split("\n").filter(Boolean).sort();
+  const changed = git(standardRoot, ["diff", "--no-renames", "--name-only", "-z", recipe.from.revision, recipe.to.revision]).toString("utf8").split("\0").filter(Boolean).sort();
   const declared = recipe.components.flatMap((component) => component.paths).sort();
   if (JSON.stringify(changed) !== JSON.stringify(declared)) throw new Error("Recipe must classify every changed release file exactly once.");
   if (JSON.stringify(Object.keys(decisions).sort()) !== JSON.stringify(changed)) throw new Error("Review requires an explicit applicability decision for every changed release file.");
@@ -130,7 +130,7 @@ export function checkUpdateReview({ targetRoot, review, stage = "before" }) {
     if (!equal(file.state, localState(target, file.path))) failures.push(`Preservation failed: ${file.path}`);
   }
   if (stage === "after") {
-    const staged = git(target, ["diff", "--cached", "--name-only", "-z"]).toString("utf8").split("\0").filter(Boolean);
+    const staged = git(target, ["diff", "--cached", "--no-renames", "--name-only", "-z"]).toString("utf8").split("\0").filter(Boolean);
     for (const file of staged) {
       if (!equal(indexState(target, file), localState(target, file))) failures.push(`Staged result differs from working bytes: ${file}`);
     }

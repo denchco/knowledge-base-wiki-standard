@@ -113,8 +113,8 @@ function memoryRemote({
   releases = null,
 } = {}) {
   const exactRegistries = registries ?? { [REGISTRY_REVISION]: registry };
-  const resolvedRevisions = revisions ?? { [REGISTRY_REVISION]: REGISTRY_REVISION };
-  const ancestryResults = ancestry ?? { [`${RELEASE_REVISION}..${REGISTRY_REVISION}`]: true };
+  const resolvedRevisions = revisions ?? { [REGISTRY_REVISION]: REGISTRY_REVISION, ["c".repeat(40)]: "c".repeat(40) };
+  const ancestryResults = ancestry ?? { [`${RELEASE_REVISION}..${REGISTRY_REVISION}`]: true, [`${"c".repeat(40)}..${REGISTRY_REVISION}`]: true };
   const publishedReleases = releases ?? {
     "v1.2.3": { tag_name: "v1.2.3", draft: false, immutable: true },
   };
@@ -447,6 +447,10 @@ test("exact marker reconciliation links a closed issue but closure remains infor
       labels: rendered.payload.labels,
       body: rendered.payload.body,
     };
+    await assert.rejects(linkIssue({
+      root: consumer.root, selector: record.slug, issueUrl: issue.html_url, formSource: FIXTURE_FORM,
+      remote: memoryRemote({ issues: [issue, issue] }),
+    }), /requires one exact/);
     const linked = await linkIssue({
       root: consumer.root,
       selector: record.slug,
@@ -457,6 +461,17 @@ test("exact marker reconciliation links a closed issue but closure remains infor
     });
     assert.equal(linked.record.workflow.issue.status, "linked");
     assert.equal(linked.record.workflow.upstream.decision, "pending");
+    const base = { root: consumer.root, selector: record.slug, formSource: FIXTURE_FORM };
+    await assert.rejects(openProposal({ ...base, remote: memoryRemote() }), /Do not resubmit/);
+    const changed = `${FIXTURE_FORM}\n# New version\n`;
+    const sync = await syncCheck({ ...base, formSource: changed, remote: memoryRemote({ issues: [issue], form: changed }) });
+    assert.equal(sync.status, "current");
+    assert.throws(() => approveProposal({ ...base, authority: "other", digest: rendered.digest }), /freezes/);
+    const archive = path.join(consumer.root, "standard-proposals", "forms", `${rendered.formSha256}.yml`);
+    assert.equal(readFileSync(archive, "utf8"), FIXTURE_FORM);
+    writeFileSync(archive, changed);
+    assert.equal(inspectAll(base).status, "invalid");
+    writeFileSync(archive, FIXTURE_FORM);
     const diagnostics = inspectRecord(linked.record, { root: consumer.root, file: consumer.file, formSource: FIXTURE_FORM }).diagnostics;
     assert.ok(diagnostics.some((item) => item.code === "DKBWS-PROP-CLOSED-NOT-DECISION-001" && item.severity === "info"));
     assert.equal(diagnostics.some((item) => item.severity === "error"), false);
@@ -516,11 +531,11 @@ test("decision, immutable release ledger, read-only sync, and authorised adoptio
       body: rendered.payload.body,
     };
     await linkIssue({ root: consumer.root, selector: prepared.slug, issueUrl: issue.html_url, remote: memoryRemote({ issues: [issue] }), formSource: FIXTURE_FORM });
-    assert.throws(
+    await assert.rejects(
       () => recordDecision({ root: consumer.root, selector: prepared.slug, decision: "accepted", classification: "reusable", decisionRevision: "c".repeat(40), evidence: "Decision evidence", rationale: "Reusable result", requirementIds: [] }),
       /at least one requirement/,
     );
-    const decided = recordDecision({
+    const decisionInput = {
       root: consumer.root,
       selector: prepared.slug,
       decision: "accepted",
@@ -531,9 +546,53 @@ test("decision, immutable release ledger, read-only sync, and authorised adoptio
       requirementIds: ["DKBWS-LINK-002"],
       formSource: FIXTURE_FORM,
       now: new Date("2026-08-07T12:25:00Z"),
-    }).record;
-    const entry = acceptedRegistryEntry(decided, { issue: { url: issue.html_url, number: issue.number } });
+      registryRevision: REGISTRY_REVISION,
+    };
+    const expected = readRecord(consumer);
+    expected.workflow.upstream = { ...decisionInput, decidedAt: decisionInput.now.toISOString() };
+    expected.workflow.acceptance.requirementIds = decisionInput.requirementIds;
+    const entry = acceptedRegistryEntry(expected, { issue: { url: issue.html_url, number: issue.number } });
     const registry = emptyRegistry([entry]);
+    const pending = readRecord(consumer);
+    const invalidPending = structuredClone(pending);
+    invalidPending.workflow.release.status = "not-applicable";
+    writeFileSync(consumer.file, stableJson(invalidPending), "utf8");
+    const refused = treeHash(consumer.root);
+    await assert.rejects(recordDecision({ ...decisionInput, remote: memoryRemote({ registry }) }), /pending release/);
+    assert.equal(treeHash(consumer.root), refused);
+    writeFileSync(consumer.file, stableJson(pending), "utf8");
+    const beforeDecision = treeHash(consumer.root);
+    for (const remote of [
+      memoryRemote({ registry, ancestry: {} }),
+      memoryRemote({ registry, revisions: {} }),
+      memoryRemote({ registry, registries: {} }),
+      memoryRemote({ registry: emptyRegistry(), registries: { [REGISTRY_REVISION]: registry } }),
+      memoryRemote({ registry: emptyRegistry([{ ...entry, classification: "preferred" }]) }),
+    ]) {
+      await assert.rejects(recordDecision({ ...decisionInput, remote }), /ledger|registry/);
+      assert.equal(treeHash(consumer.root), beforeDecision);
+    }
+    const decided = (await recordDecision({ ...decisionInput, remote: memoryRemote({ registry }) })).record;
+    assert.ok(decided.workflow.upstream.evidence.includes(REGISTRY_REVISION));
+    const conflicts = [
+      { issue: { number: 2, url: "https://github.com/denchco/knowledge-base-wiki-standard/issues/2" } },
+      { classification: "preferred" },
+      { decisionRevision: "d".repeat(40) },
+      { origin: { ...entry.origin, pinnedStandardRevision: "e".repeat(40) } },
+      { origin: { ...entry.origin, implementationCommit: "e".repeat(40) } },
+    ];
+    for (const diff of conflicts) {
+      const bad = emptyRegistry([{ ...entry, ...diff }]);
+      await assert.rejects(recordRelease({
+        root: consumer.root, selector: prepared.slug, tag: "v1.2.3", revision: RELEASE_REVISION,
+        registryRevision: REGISTRY_REVISION,
+        remote: memoryRemote({ registry: bad, tags: { "v1.2.3": RELEASE_REVISION } }),
+      }), /does not map/);
+      const sync = await syncCheck({ root: consumer.root, remote: memoryRemote({
+        registry: bad, registries: { [REGISTRY_REVISION]: registry }, issues: [issue], tags: { "v1.2.3": RELEASE_REVISION },
+      }) });
+      assert.ok(sync.diagnostics.some((item) => item.code === "DKBWS-PROP-REGISTRY-MAPPING-001"));
+    }
     await assert.rejects(
       recordRelease({
         root: consumer.root,
@@ -629,6 +688,11 @@ test("decision, immutable release ledger, read-only sync, and authorised adoptio
     assert.ok(syncRemote.registryRequests.includes(REGISTRY_REVISION));
 
     const exactReleasedRecord = readRecord(consumer);
+    const sameCommit = structuredClone(exactReleasedRecord);
+    sameCommit.workflow.release.registryRevision = sameCommit.workflow.release.revision;
+    assert.ok(inspectRecord(sameCommit, { root: consumer.root }).diagnostics.some(
+      (item) => item.code === "DKBWS-PROP-REGISTRY-ANCESTRY-001",
+    ));
     const falseRegistryRevision = structuredClone(exactReleasedRecord);
     falseRegistryRevision.workflow.release.registryRevision = "6".repeat(40);
     writeFileSync(consumer.file, stableJson(falseRegistryRevision), "utf8");
@@ -692,5 +756,76 @@ test("check is repeatable and read-only for a valid tracked proposal", () => {
     assert.equal(treeHash(consumer.root), before);
   } finally {
     rmSync(consumer.root, { recursive: true, force: true });
+  }
+});
+
+test("a missing marker after either submission observation never opens a second form", async () => {
+  for (const status of ["submission-ambiguous", "submitted-unlinked"]) {
+    const consumer = makeConsumer();
+    try {
+      prepareAndApprove(consumer);
+      const input = { root: consumer.root, selector: consumer.record.slug, formSource: FIXTURE_FORM };
+      recordSubmissionObservation({ ...input, status });
+      const remote = memoryRemote();
+      const before = treeHash(consumer.root);
+      await assert.rejects(openProposal({ ...input, remote }), /Do not resubmit/);
+      assert.equal((await syncCheck({ ...input, remote })).status, "invalid");
+      assert.equal(treeHash(consumer.root), before);
+    } finally {
+      rmSync(consumer.root, { recursive: true, force: true });
+    }
+  }
+});
+
+test("GitHub issue search fails closed on incomplete, truncated or malformed responses", async () => {
+  for (const result of [
+    { incomplete_results: true, total_count: 0, items: [] },
+    { incomplete_results: false, total_count: 101, items: [] },
+    { items: [] }, {},
+  ]) {
+    const adapter = createGitHubRemote(undefined, { fetchImpl: async (url, options) => {
+      assert.equal(options.method, "GET");
+      assert.match(decodeURIComponent(url), /is:issue/);
+      return { ok: true, json: async () => result };
+    } });
+    await assert.rejects(adapter.searchIssues(markerFor(fixtureRecord().id)), /incomplete/);
+    await assert.rejects(adapter.searchTitle("test"), /incomplete/);
+  }
+});
+
+test("consumer and registry transitions reject contradictory decision and release states", () => {
+  const options = { formSource: FIXTURE_FORM, resolveProvenance: false };
+  const record = fixtureRecord();
+  const { workflow } = record;
+  const rendered = renderIssuePayload(record, options);
+  const at = "2026-08-07T12:00:00Z";
+  const proof = { digest: rendered.digest, formSha256: rendered.formSha256 };
+  Object.assign(workflow.payload, proof, { status: "prepared", preparedAt: at });
+  Object.assign(workflow.approval, proof, { status: "approved", authority: "owner", approvedAt: at });
+  const issue = { number: 1, url: record.target.repository + "/issues/1" };
+  Object.assign(workflow.issue, issue, {
+    status: "linked", observedState: "open", observedAt: at, linkedAt: at, remotePayloadDigest: proof.digest,
+  });
+  const invalid = (items) => items.some((item) => item.code === "DKBWS-PROP-STATE-TRANSITION-001");
+  assert.deepEqual(inspectRecord(record, options).diagnostics, []);
+  workflow.release.status = "not-applicable";
+  assert.ok(invalid(inspectRecord(record, options).diagnostics));
+
+  for (const decision of ["rejected", "withdrawn"]) {
+    workflow.upstream = {
+      decision, classification: "project-specific", decidedAt: at, decisionRevision: "c".repeat(40),
+      evidence: "Published decision", rationale: "Local scope",
+    };
+    const entry = acceptedRegistryEntry(record, { issue });
+    entry.decision = decision;
+    entry.release = { status: "not-applicable", tag: null, revision: null, recordedAt: null };
+    assert.deepEqual(inspectRecord(record, options).diagnostics, []);
+    assert.deepEqual(registryDiagnostics(emptyRegistry([entry])), []);
+    entry.release.tag = "v1.2.3";
+    assert.ok(invalid(registryDiagnostics(emptyRegistry([entry]))));
+    entry.release.tag = null;
+    workflow.upstream.classification = entry.classification = "pending";
+    assert.ok(invalid(inspectRecord(record, options).diagnostics));
+    assert.ok(invalid(registryDiagnostics(emptyRegistry([entry]))));
   }
 });

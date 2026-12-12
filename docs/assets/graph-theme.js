@@ -28,7 +28,8 @@
     }
     document.documentElement.dataset.mdColorScheme = scheme;
     if (document.body) document.body.dataset.mdColorScheme = scheme;
-    document.documentElement.style.colorScheme = scheme === "default" ? "light" : "dark";
+    document.documentElement.dataset.theme = scheme === "default" ? "light" : "dark";
+    document.documentElement.style.colorScheme = document.documentElement.dataset.theme;
     for (const [name, token] of Object.entries(tokens)) document.documentElement.style.setProperty(`--graph-${token}`, next[name]);
     if (JSON.stringify(current) === JSON.stringify(next)) return;
     current = Object.freeze(next);
@@ -63,7 +64,31 @@
     subscribe(listener) { listeners.add(listener); listener(current); return () => listeners.delete(listener); },
   });
   sync();
-  document.addEventListener("DOMContentLoaded", sync, { once: true });
+  document.addEventListener("DOMContentLoaded", () => {
+    sync();
+    const input = document.querySelector("#search-wrap #search");
+    if (!input) return; // The 3D view has its own inspector.
+    const results = document.getElementById("search-results");
+    const info = document.getElementById("info-content");
+    document.getElementById("search-wrap").addEventListener("keydown", event => {
+      if (event.isComposing || !results.getClientRects().length) return;
+      if (event.key === "Escape") {
+        results.style.display = "none";
+        input.focus();
+      } else if (event.key === "Enter" && event.target === input) {
+        results.firstElementChild?.click();
+      } else if (event.key === "ArrowDown") {
+        (event.target === input ? results.firstElementChild : event.target.nextElementSibling)?.focus();
+      } else if (event.key === "ArrowUp" && event.target !== input) {
+        (event.target.previousElementSibling ?? input).focus();
+      } else return;
+      event.preventDefault();
+    });
+    // The selected action disappears or is replaced when node details change.
+    document.addEventListener("click", event => {
+      if (event.detail === 0 && event.target.closest(".search-item, .neighbor-link")) info.focus();
+    });
+  }, { once: true });
   if (parentBody) new MutationObserver(sync).observe(parentBody, { attributes: true, attributeFilter: ["data-md-color-scheme", "style", "class"] });
   else window.addEventListener("storage", event => { if (event.key === storageKey) sync(); });
 })();

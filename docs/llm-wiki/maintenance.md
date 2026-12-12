@@ -65,3 +65,9 @@ Complete the requested scope before recommending more work. At the end of every 
 For an explicit Standard update check, run `npm run standard:stack -- check . --json`. Keep the installed release tag and full revision unchanged while comparing the available release. The command makes read-only network requests and never installs, repins or migrates. If verification evidence is unavailable, report that state rather than calling the Wiki current.
 
 An authorised update carries the reviewed tools, dependency locks, configuration and checks together. Preserve local content, deviations and unknown fields. Run complete target verification before recording adoption. First builds select the latest verified immutable release with `npm run standard:stack -- resolve --json`; a development commit is not an automatic fallback.
+
+## Review a changed claim
+
+Read the full claim, cited source entries, evidence state and limits together. Check the underlying evidence when available. State what remains unverified, including any restricted evidence you could not inspect.
+
+Run `node scripts/check-evidence-review.mjs --inputs` to see the identities of the current claims and their support. After review, record the exact claim and digest, reviewer, date and assessment in `config/evidence-review.json`. Keep the previous review until you have evaluated the change. Run `npm run check:canonical-content`. The check detects stale assessments. It cannot judge whether the source supports the claim.

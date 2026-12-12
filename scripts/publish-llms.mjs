@@ -57,6 +57,25 @@ export function markdownAlternate(source, relative, base, knownSources) {
   return `<!-- Derived Markdown alternate of ${relative}; canonical repository sources and registered evidence retain authority. -->\n\n${rewritten}`;
 }
 
+function writeChanged(file, content) {
+  if (!existsSync(file) || readFileSync(file, "utf8") !== content) writeFileSync(file, content);
+}
+
+function discoveryTargets(discovery) {
+  const targets = new Set();
+  for (const [, href] of discovery.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
+    if (/^[a-z][a-z\d+.-]*:/i.test(href)) continue;
+    const target = href.split(/[?#]/, 1)[0];
+    if (!target || target.startsWith("/") || target.includes("..") || target.includes("\\")) {
+      throw new Error(`llms.txt target is not a published path-scoped artifact: ${target}`);
+    }
+    targets.add(target);
+  }
+  return targets;
+}
+
+export const localProjection = { docsDirectory: "docs", siteDirectory: "site-local" };
+
 export function publishLlms(root = ROOT, options = {}) {
   const docs = path.join(root, options.docsDirectory ?? "docs");
   const site = path.join(root, options.siteDirectory ?? "site");
@@ -81,21 +100,56 @@ export function publishLlms(root = ROOT, options = {}) {
     if (!/<\/head>/i.test(html)) throw new Error(`Built page lacks head: ${relative}`);
     html = html.replace(/<\/head>/i, `${block}\n</head>`);
     mkdirSync(path.dirname(path.join(site, alternate)), { recursive: true });
-    writeFileSync(path.join(site, alternate), markdownAlternate(readFileSync(path.join(docs, relative), "utf8"), relative, base, knownSources));
-    writeFileSync(htmlFile, html);
+    writeChanged(path.join(site, alternate), markdownAlternate(readFileSync(path.join(docs, relative), "utf8"), relative, base, knownSources));
+    writeChanged(htmlFile, html);
     pages.push({ source: relative, html: `${route}index.html`, markdown: alternate });
   }
   const discovery = readFileSync(path.join(docs, "llms.txt"), "utf8");
-  for (const match of discovery.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
-    if (/^[a-z][a-z\d+.-]*:/i.test(match[1])) continue;
-    const target = match[1].split(/[?#]/, 1)[0];
-    if (target.startsWith("/") || target.includes("..") || !existsSync(path.join(site, target))) throw new Error(`llms.txt target is not a published path-scoped artifact: ${target}`);
+  const generated = new Set(pages.map(page => page.markdown));
+  for (const target of discoveryTargets(discovery)) {
+    if (target.endsWith(".md") ? !generated.has(target) : !existsSync(path.join(site, target))) {
+      throw new Error(`llms.txt target is not a published path-scoped artifact: ${target}`);
+    }
   }
-  writeFileSync(path.join(site, "llms.txt"), discovery);
+  writeChanged(path.join(site, "llms.txt"), discovery);
   return { schemaVersion: 2, baseUrl: base.href, pages };
 }
 
+export async function checkLiveDiscovery(base, fetchUrl = fetch) {
+  async function get(target) {
+    const url = new URL(target, base);
+    if (!url.href.startsWith(base)) throw new Error(`Discovery target outside the managed site: ${target}`);
+    const result = await fetchUrl(url, { redirect: "error", signal: AbortSignal.timeout(5000) });
+    if (result.status !== 200) throw new Error(`${target} returned HTTP ${result.status}`);
+    return result.text();
+  }
+  const targets = discoveryTargets(await get("llms.txt"));
+  let count = 0;
+  for (const target of targets) {
+    const body = await get(target);
+    if (!target.endsWith(".md")) continue;
+    if (!body.startsWith("<!-- Derived Markdown alternate of ")) throw new Error(`${target} did not serve a Markdown alternate`);
+    const route = target.replace(/index\.md$/, "");
+    if (!(await get(route)).includes(`rel="alternate" type="text/markdown" href="${new URL(target, base).href}"`)) {
+      throw new Error(`${route} did not advertise ${target}`);
+    }
+    count++;
+  }
+  if (!count) throw new Error("No local Markdown targets in llms.txt");
+  return count;
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const result = publishLlms();
-  console.log(`Published llms.txt v2 discovery and ${result.pages.length} Markdown alternates under ${result.baseUrl}`);
+  const args = process.argv.slice(2);
+  if (args.length > 1 || (args.length && !["--local", "--check-managed"].includes(args[0]))) throw new Error("Use --local to publish locally or --check-managed to probe discovery.");
+  if (args[0] === "--check-managed") {
+    const { inspectManagedServiceStatus, serviceStatusPasses } = await import("./dev-service.mjs");
+    const status = await inspectManagedServiceStatus();
+    if (!serviceStatusPasses(status) || status.expectedUrl !== status.registeredUrl) throw new Error("Managed service identity mismatch");
+    const count = await checkLiveDiscovery(status.expectedUrl);
+    console.log(`Verified ${count} live Markdown alternates and discovery links at ${status.expectedUrl}`);
+  } else {
+    const result = publishLlms(ROOT, args[0] === "--local" ? localProjection : {});
+    console.log(`Published llms.txt v2 discovery and ${result.pages.length} Markdown alternates under ${result.baseUrl}`);
+  }
 }

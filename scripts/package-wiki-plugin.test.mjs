@@ -14,6 +14,18 @@ test("packaged plugin carries exact shared validators and runs outside repositor
   try {
     const output = packageWikiPlugin(ROOT, path.join(temporary, "wiki-standard"));
     const integrity = JSON.parse(readFileSync(path.join(output, "package-integrity.json"), "utf8"));
+    assert.equal(integrity.pluginVersion, JSON.parse(readFileSync(path.join(output, ".codex-plugin/plugin.json"))).version);
+    assert.equal(integrity.buildSha256, createHash("sha256").update(JSON.stringify(integrity.files)).digest("hex"));
+    for (const skill of [
+      path.join(ROOT, ".agents/skills/denchco-kb-wiki-standard/SKILL.md"),
+      path.join(output, "skills/wiki-standard/SKILL.md"),
+    ]) {
+      const instructions = readFileSync(skill, "utf8");
+      for (const operation of ["prompts/instantiate-wiki.md", "npm run standard:stack -- resolve --json",
+        "npm run standard:stack -- check <wiki> --json", "prompts/update-wiki.md", "wiki:update:review"]) {
+        assert.ok(instructions.includes(operation), skill + " omits " + operation);
+      }
+    }
     for (const script of SHARED_SCRIPTS) {
       assert.equal(readFileSync(path.join(output, "scripts", script), "utf8"), readFileSync(path.join(ROOT, "scripts", script), "utf8"));
     }

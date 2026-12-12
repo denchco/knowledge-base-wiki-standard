@@ -175,6 +175,19 @@ def inspect_register(html, identities):
     """Every referenced fragment must identify exactly one matching table row."""
     root = Document(html).root
     errors = []
+    for row in root.elements():
+        if row.tag != "tr":
+            continue
+        cells = [item for item in row.children if isinstance(item, Element) and item.tag in {"td", "th"}]
+        for index, cell in enumerate(cells):
+            if not index and re.fullmatch(r"SRC-\d{3,}", cell.text().strip()):
+                continue
+            for element in cell.elements():
+                if any(item.tag in {"pre", "code"} for item in ancestors(element)):
+                    continue
+                for text in element.children:
+                    if isinstance(text, str) and re.search(r"\bSRC-\d{3,}\b", text):
+                        errors.append(f"unlinked source-register cross-reference: {text.strip()!r}")
     for identity in sorted(set(identities)):
         anchors = [element for element in root.elements() if element.attrs.get("id") == identity.lower()]
         if len(anchors) != 1:
@@ -222,11 +235,11 @@ def inspect_site(root, site_dir="site"):
             rows.append({"route": route, "count": len(expected), "identities": expected})
     referenced = {identity for expected in expected_by_route.values() for identity in expected}
     register_html = site / register_route.lstrip("/") / "index.html"
-    if referenced:
+    if referenced or registered:
         if not register_html.is_file():
             errors.append(f"built source register is missing: {register_route}")
         else:
-            errors.extend(inspect_register(register_html.read_text(), referenced))
+            errors.extend(inspect_register(register_html.read_text(), registered | referenced))
     # Extra generated HTML must not introduce unaccounted citations either.
     for target in sorted(site.rglob("*.html")):
         relative = target.relative_to(site).as_posix()
