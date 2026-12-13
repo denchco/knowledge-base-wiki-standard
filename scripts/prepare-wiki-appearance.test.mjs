@@ -52,6 +52,7 @@ test("graph publication consumes the same families and initial native appearance
     const theme = JSON.parse(html.match(/<script id="graph-theme-config" type="application\/json">([\s\S]*?)<\/script>/)[1]);
     assert.equal(theme.fallbackScheme, "slate");
     for (const [scheme, family] of [["default", expected.light], ["slate", expected.dark]]) {
+      assert.equal(theme.palettes[scheme].hover, family.selectedBackground, "Graph highlights follow the Wiki secondary tint");
       for (const role of ["background", "surface", "text", "muted", "border", "accent", "accentContrast", "focus"]) assert.equal(theme.palettes[scheme][role], family[role]);
     }
   }

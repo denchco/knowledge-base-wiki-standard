@@ -115,8 +115,8 @@ function graphThemeAssets() {
   const configuration = {
     fallbackScheme: appearance?.config.appearance === "dark" ? "slate" : "default",
     palettes: appearance ? { default: graphPalette(appearance.light), slate: graphPalette(appearance.dark) } : {
-      default: { background: pageBackground, surface: "#ffffff", text, muted: "#52606d", border: "#aab7c0", accent: primary, accentContrast: "#ffffff", hover: "#d9e7f0", focus: primaryDark },
-      slate: { background: "#111a1e", surface: "#18242a", text: "#e5eef1", muted: "#b5c2c9", border: "#798f9a", accent: "#83c4ff", accentContrast: "#111a1e", hover: "#212d37", focus: "#abd6ff" },
+      default: { background: pageBackground, surface: "#ffffff", text, muted: "#52606d", border: "#aab7c0", accent: primary, accentContrast: "#ffffff", hover: "#e2ebf0", focus: primaryDark },
+      slate: { background: "#111a1e", surface: "#18242a", text: "#e5eef1", muted: "#b5c2c9", border: "#798f9a", accent: "#83c4ff", accentContrast: "#111a1e", hover: "#253640", focus: "#abd6ff" },
     },
   };
   return `<script id="graph-theme-config" type="application/json">${scriptSafeJson(configuration)}</script>

@@ -2,6 +2,7 @@
 
 ## Unreleased — review corrections
 
+- Under `DKBWS-DESIGN-002`, align the title to article text independently of logo width. Use the resting action colour for current menu items and secondary Wiki highlights. Migrate the width styles, theme, colour generator, graph palette and browser tests together. Retain explicit local choices.
 - Bind `DKBWS-VERIFY-002` results to the manifest and current evidence bytes. Reject expired waivers and unsupported exemptions. Regenerate receipts after evidence changes. The `DKBWS-DESIGN-002` catalogue lists all eight existing proofs.
 - Preserve original OKF bytes, nested concepts and large integers under `DKBWS-OKF-002`. Use the raw field for exact reconstruction. A derived JSON integer outside the safe range now appears as decimal text.
 - Update the shared Skill, make first selection work before dependency installation and check changes to both sides of a rename. Review new starter mappings against the chosen profile. Run the independent correction, migration and recovery exercise before qualifying a release.

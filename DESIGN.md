@@ -9,7 +9,7 @@ colors:
   accentDarker: "#003452"
   accentVisited: "#00436f"
   accentLight: "#4d83a7"
-  accentLightest: "#d9e7f0"
+  accentLightest: "#e2ebf0"
   accentTransparent: "rgb(0 77 128 / 10%)"
   accentTransparentStrong: "rgb(0 77 128 / 16%)"
   accentContrast: "#ffffff"
@@ -20,9 +20,9 @@ colors:
   surface: "#ffffff"
   headerSurface: "#ffffff"
   headerText: "#1f2933"
-  headerControlSurface: "#e8f1f6"
+  headerControlSurface: "#e2ebf0"
   headerControlText: "#1f2933"
-  selectedBackground: "#d9e7f0"
+  selectedBackground: "#e2ebf0"
   headerHover: "#d9e7f0"
   headerHoverText: "#1f2933"
   headerPressed: "#c7dce9"
@@ -31,12 +31,12 @@ colors:
   darkHeaderText: "#e5eef1"
   darkHeaderControlSurface: "#253640"
   darkHeaderControlText: "#e5eef1"
-  darkSelectedBackground: "#344854"
+  darkSelectedBackground: "#253640"
   darkHeaderHover: "#304451"
   darkHeaderHoverText: "#e5eef1"
   darkHeaderPressed: "#3a5060"
   darkHeaderPressedText: "#e5eef1"
-  tableHeader: "#d9e7f0"
+  tableHeader: "#e2ebf0"
   link: "#004d80"
   conditional: "#a15c00"
   success: "#007f3b"
@@ -47,7 +47,7 @@ colors:
   darkAccentDarker: "#d0e8ff"
   darkAccentVisited: "#9ed0ff"
   darkAccentLight: "#6aabe4"
-  darkAccentLightest: "#212d37"
+  darkAccentLightest: "#253640"
   darkAccentTransparent: "rgb(131 196 255 / 10%)"
   darkAccentTransparentStrong: "rgb(131 196 255 / 16%)"
   darkAccentContrast: "#111a1e"
@@ -86,7 +86,7 @@ spacing:
   diagramLabelMaskWidth: "4px"
   componentBorderWidth: "1px"
   technicalFrameBorderWidth: "1.75px"
-  headerTitleContentRailOffset: "8.162rem"
+  headerTitleContentRailOffset: "12.5rem"
   headerControlHeight: "1.6rem"
   sourceRowRailWidth: ".25rem"
   accentRailWidth: ".3rem"
@@ -140,6 +140,7 @@ components:
   muted-text:
     textColor: "{colors.muted}"
   governing-question:
+    backgroundColor: "{colors.accentLightest}"
     textColor: "{colors.accent}"
   bordered-panel:
     backgroundColor: "{colors.border}"
@@ -209,6 +210,7 @@ components:
   dark-muted-text:
     textColor: "{colors.darkMuted}"
   dark-governing-question:
+    backgroundColor: "{colors.darkAccentLightest}"
     textColor: "{colors.darkAccent}"
   dark-bordered-panel:
     backgroundColor: "{colors.darkBorder}"
@@ -244,14 +246,14 @@ The shell may look identical across topics. The topic's reader model, navigation
 - `diagramNodeRadius` governs Mermaid boxes; `diagramEmphasisLineWidth` distinguishes an explicitly stronger authoritative relationship from ordinary technical lines; `diagramLabelMaskWidth` is a downstream legibility fallback and never makes a line routed through text acceptable.
 - `componentBorderWidth`, `technicalFrameBorderWidth`, `sourceRowRailWidth`, and `accentRailWidth` govern every visible line. The Graphify pane rail is `1.75px`; the iframe inside it is borderless.
 - `layoutWidthControlContentRailOffset` right-aligns the Standard/Wide control with the central body/content rail.
-- `headerTitleContentRailOffset` aligns the visible desktop title with that body/content rail without embedding a raw geometry value in the selector.
+- `headerTitleContentRailOffset` reserves the difference between the expanded and collapsed article insets. The primary column takes `12.1rem`. The text inset grows from `.8rem` to `1.2rem`. The logo fits inside the reserved space.
 - `listMarkerIndent` puts a body-scale square marker on the body-text rail; `listMarkerSize` keeps the marker visually equal to its list text.
 - `compactDataFontSize` and `diagramTextSize` keep Mermaid labels at the same reduced scale as tables.
 - `sequentialMenuRailWidth` governs the quiet grey in-page progress menu; only the active section takes the accent.
 - Full pill radii are reserved for compact status labels.
 - Diagram text follows reduced table text sizing; ordinary body copy remains the renderer baseline.
 
-The unconfigured DenchCo Standard Wiki uses the public Documentation Wiki's DenchCo blue family, anchored to `#004d80`, on a white page. Its existing `docs/assets/brand/denchco-wordmark.png` supplies the header logo and favicon. The header title offset accounts for the wordmark's `1032:350` aspect ratio.
+The unconfigured DenchCo Standard Wiki uses the public Documentation Wiki's DenchCo blue family, anchored to `#004d80`, on a white page. Its existing `docs/assets/brand/denchco-wordmark.png` supplies the header logo and favicon.
 
 The header wordmark remains unframed: no added control background, border or rounded container surrounds it. Its source pixels remain unchanged. This branding belongs to the Standard and Documentation Wikis. The subject-empty starter retains its own identity and excludes the wordmark. Review each consumer's logo against its own header surface without turning the logo into an action control.
 
@@ -272,6 +274,10 @@ Mermaid keeps its ordinary source-level node treatment and semantic roles; share
 Verify both appearances at desktop and mobile widths, control order, keyboard operation, persistence after navigation and reload, search readability, diagrams, both graph views and no page overflow. Adopting this adapter is an explicit consumer change: add the two native palettes, complete named colour families, graph bridge assets and browser assertions together. It changes no source identity, knowledge content, deployment or consumer pin automatically.
 
 ## Header controls
+
+Use the resting header action fill for the current page, current outline entry, governing question, table headings and targeted source row. The reference fills are `#e2ebf0` in light mode and `#253640` in dark mode. A configured brand with light buttons in dark mode uses a darker tone of the same fill for those surfaces. Keep text readable and preserve explicit local choices. Hovering or pressing a button changes only that control.
+
+Align the visible Wiki title and the scrolled page title with the first line of article text. When the sidebar collapses, the title starts at the smaller text inset. Keep the menu button with the other actions. Measure the text itself before and after scrolling, resizing and switching width. Changing logo proportions must leave the alignment intact.
 
 The candidate `DKBWS-DESIGN-002` contract is the default reference header for new Wikis after release. Existing Wikis adopt it through the [header migration](docs/reference/header-controls-migration.md).
 
@@ -343,6 +349,6 @@ The example accent belongs to the originating consumer. Light appearance and Wid
 
 Run `npm run prepare:appearance` before the renderer. The command writes only generated assets under `docs/assets/appearance/` and `zensical.appearance.toml`. Build from that generated configuration. The live-config preparer uses it too. Keep these paths ignored and listed as derived outputs in verification. Do not edit generated colours or reorder native palettes by hand.
 
-The shared module preserves the exact accent on the header and derives a separate navigation selection tint. It derives matching OKLCH colour roles, reducing chroma only when sRGB requires it, then checks contrast after rounding to the final hex values. Dark inputs receive a readable light question-panel tint. Graph publication reads the same configuration. Native Zensical still owns appearance storage, and saved reader choices take precedence over configured initial settings. Preserve the canonical palette order because Zensical saves a radio index. The generator selects the fresh default with native `media = "all"` and `media = "not all"`, independent of the operating-system theme. It never reorders radios or writes preference storage. The width control retains its existing storage key and uses the configured fallback when storage is missing, invalid or unavailable.
+The shared module keeps the exact accent on the header. The resting button fill supplies the secondary tint for menus and article highlights. It derives matching OKLCH colour roles, reducing chroma only when sRGB requires it, then checks contrast after rounding to the final hex values. The generator checks text against the shared tint in each appearance. Graph publication reads the same configuration. Native Zensical still owns appearance storage, and saved reader choices take precedence over configured initial settings. Preserve the canonical palette order because Zensical saves a radio index. The generator selects the fresh default with native `media = "all"` and `media = "not all"`, independent of the operating-system theme. It never reorders radios or writes preference storage. The width control retains its existing storage key and uses the configured fallback when storage is missing, invalid or unavailable.
 
 The unit fixtures cover pale, dark, saturated and neutral inputs, invalid configuration, deterministic output, final-colour contrast and native configuration generation. The browser fixtures build real pinned Zensical pages. They cover light/wide and dark/standard defaults, native saved preferences before adoption and after default changes, visible brand surfaces and 390px containment. Existing consumers must carry the complete adapter closure and verify their own content before adopting it.
