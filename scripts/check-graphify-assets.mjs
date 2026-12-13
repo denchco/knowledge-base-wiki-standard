@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { linkedSourceIds, mappedSourceRegister, sourceRegisterRows } from "./link-source-citations.mjs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { schemaDiscoveryFailures } from "./graph-schema-discovery.mjs";
@@ -6,9 +7,8 @@ import { schemaDiscoveryFailures } from "./graph-schema-discovery.mjs";
 const root = process.cwd();
 const target = process.env.GRAPHIFY_TARGET_DIR ?? "docs/assets/graphify";
 const reportPath = process.env.GRAPHIFY_REPORT_PATH ?? "GRAPH_REPORT.md";
-const sourceIdPattern = process.env.GRAPHIFY_SOURCE_ID_PATTERN ?? "[A-Z][A-Z0-9]+-\\d{3}";
-const sourceIdRegex = new RegExp(`\\b${sourceIdPattern}\\b`, "g");
-const exactSourceIdRegex = new RegExp(`^${sourceIdPattern}$`);
+const sourceIdPattern = process.env.GRAPHIFY_SOURCE_ID_PATTERN;
+const register = mappedSourceRegister(root);
 
 const required = [
   reportPath,
@@ -109,12 +109,7 @@ if (nodes.length && hasNavigationConfig() && !relationSet.has("nav contains")) {
 if (nodes.length && documentSourceFiles().length > 1 && !relationSet.has("filesystem contains")) {
   failures.push("graph.json is missing filesystem hierarchy interconnection edges");
 }
-if (sourceIdsFromRegister().length && !relationSet.has("defines source")) {
-  failures.push("graph.json is missing source-register definition nodes/edges");
-}
-if (sourceIdsCitedOutsideRegister().length && !relationSet.has("cites source")) {
-  failures.push("graph.json is missing source citation interconnection edges");
-}
+checkSourceEvidence();
 if (internalMarkdownLinks().length && !relationSet.has("links to")) {
   failures.push("graph.json is missing Markdown link interconnection edges");
 }
@@ -178,21 +173,33 @@ function markdownFiles(dir = path.join(root, "docs")) {
   return files;
 }
 
-function sourceIdsFromRegister() {
-  const sourcesPath = path.join(root, "docs/sources.md");
-  if (!fs.existsSync(sourcesPath)) return [];
-  return [...new Set(fs.readFileSync(sourcesPath, "utf8").match(sourceIdRegex) ?? [])]
-    .filter((id) => exactSourceIdRegex.test(id));
-}
-
-function sourceIdsCitedOutsideRegister() {
-  const ids = new Set();
-  for (const file of markdownFiles()) {
-    const rel = path.relative(root, file).replaceAll(path.sep, "/");
-    if (rel === "docs/sources.md") continue;
-    for (const id of fs.readFileSync(file, "utf8").match(sourceIdRegex) ?? []) ids.add(id);
+function checkSourceEvidence() {
+  const files = new Map(markdownFiles().map(file => [
+    `docs/${path.relative(path.join(root, "docs"), file).replaceAll(path.sep, "/")}`, file,
+  ]));
+  const rows = files.has(register) ? sourceRegisterRows(fs.readFileSync(files.get(register), "utf8"), sourceIdPattern) : new Map();
+  const byId = new Map(nodes.map(node => [node.id, node]));
+  const expected = new Set();
+  for (const id of rows.keys()) {
+    expected.add(`defines source|${register}|${id}`);
+    const node = byId.get(`source_${id.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`);
+    if (node?.label !== id || node.source_file !== register) failures.push(`Missing or incorrect source node for ${id}`);
   }
-  return [...ids];
+  for (const node of nodes) {
+    if (node.community_name === "Source Evidence: Source IDs" && !rows.has(node.label)) failures.push(`Unregistered source node: ${node.label}`);
+  }
+  for (const [file, absolute] of files) {
+    for (const id of linkedSourceIds(fs.readFileSync(absolute, "utf8"), file, register, sourceIdPattern)) {
+      expected.add(`cites source|${file}|${id}`);
+    }
+  }
+  for (const edge of links) {
+    if (!["defines source", "cites source"].includes(edge.relation)) continue;
+    const target = byId.get(edge.target);
+    const key = `${edge.relation}|${byId.get(edge.source)?.source_file}|${target?.label}`;
+    if (target?.community_name !== "Source Evidence: Source IDs" || !expected.delete(key)) failures.push(`Unexpected source relationship: ${key}`);
+  }
+  for (const key of expected) failures.push(`Missing source relationship: ${key}`);
 }
 
 function normalizeMarkdownTarget(sourceFile, href) {

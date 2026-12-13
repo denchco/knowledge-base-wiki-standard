@@ -11,6 +11,8 @@ status: draft
 
 ## Required behaviour
 
+Remove any title margin calculated from the logo width. Reserve the space that the primary sidebar adds to the article inset. When the sidebar collapses, start the title at the same inset as the article and group the menu button with the other actions. Check the Wiki name and scrolled page title against the first character of article text. Repeat with a square logo and a wordmark, across the sidebar breakpoint and in both width modes.
+
 Search, Wide, appearance controls and visible mobile menu/search actions have a `1.6rem` height and `.4rem` rounding. Icon-only controls are square. Do not frame logos as controls. Centre the actual SVG in each icon-only control on both axes within `.5` CSS pixels, even when icon sizes differ. Keep Wide's icon/text group centred with its SVG aligned vertically. Keep native hidden-label and responsive visibility rules.
 
 Carry the shared resting, hover and pointer-down roles and the rules for all controls together. Replace legacy fixed hover colours with the Wiki’s own accent family. The unconfigured reference uses its blue palette. Wide uses bold text and `aria-pressed` for its persistent state. Remove any selected colour override, width-only shadow or inset stripe so it shares the same painted height and edges as every other action. Make the Search icon and shortcut follow the complete control state. Keep keyboard focus visible on a separate outline.
@@ -22,6 +24,8 @@ The rc.18 implementation used the contrast between each button fill and the head
 Continue to measure current links in both sidebars. They share a tint with at least 1.2:1 contrast against the sidebar, plus bold text at 4.5:1 against the tint. Keep these links aligned with their siblings.
 
 ### Reproducing a configured accent
+
+Carry the resting action fill into both menus and the Wiki’s secondary surfaces. Check the current page and outline, a governing question, table headings and the targeted source row. Keep the page background and link colours separate. If light text in dark mode needs a darker fill, derive one shared tone from the action colour. Check contrast after rounding the generated colours. Preserve explicit local overrides and verify them against the same limits.
 
 Give `deriveAppearance` the configured seed and inspect the final rounded sRGB roles. Keep the exact seed on the header. Use a light, colour-matched resting fill and small tonal steps between interaction states. Use a common ink that meets 4.5:1 on all fills, including hover and pointer-down. For an unconfigured Wiki, use the light and dark reference blue roles.
 

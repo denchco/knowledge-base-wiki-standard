@@ -23,7 +23,7 @@ const edgeSeeds = ["#777778", "#242526", "#fefdfd", "#ffff00", "#00ff00", "#2129
 const configured = fixtures.filter(fixture => fixture.config);
 const report = {
   schemaVersion: "1.0", ok: false, requirement: "DKBWS-DESIGN-002", renderer: `zensical-${rendererVersion}`,
-  engines: {}, cases: [], paletteCases: [], edgePaletteCases: [], paletteDefects: [], navigation: [], negativeCases: [], screenshots: [], expectedMatrixCases: 96,
+  engines: {}, cases: [], paletteCases: [], edgePaletteCases: [], paletteDefects: [], navigation: [], titleRails: [], negativeCases: [], screenshots: [], expectedMatrixCases: 96,
   zoomScope: "Browser-rendered CSS layout zoom at 200%, root text sizing at 200%, and 320 CSS-pixel reflow (400%-equivalent width from 1280). Native browser-chrome zoom UI and OS magnifiers are not automated by this contract.",
 };
 let activePage, failure;
@@ -104,11 +104,13 @@ try {
                   const keyboard = await keyboardJourney(page, scheme, width, viewport.width);
                   await page.reload({ waitUntil: "networkidle" });
                   await ready(page, scheme, width);
+                  const titleRail = await inspectTitleRail(page, `${label}/reload`);
                   assert.equal(await page.evaluate(key => localStorage.getItem(key), widthKey), width, `${label}: saved width survives reload and mobile resizing`);
                   await page.getByRole("link", { name: "Read the architecture page", exact: true }).click();
                   await page.waitForURL("**/second/");
                   await ready(page, scheme, width);
                   await inspectHeaderControls(page, { scheme, label: `${label}/navigation`, hover: false });
+                  const nextTitleRail = await inspectTitleRail(page, `${label}/navigation`);
                   await page.reload({ waitUntil: "networkidle" });
                   await ready(page, scheme, width);
                   await page.getByRole("link", { name: "Return to the reference", exact: true }).click();
@@ -120,7 +122,7 @@ try {
                     await page.screenshot({ path: path.join(output, filename), fullPage: true });
                     report.screenshots.push(filename);
                   }
-                  report.cases.push({ engine, fixture: fixture.name, scheme, width, viewport: viewport.name, status: "passed", controls, keyboard, reload: true, navigation: true, savedWidth: width });
+                  report.cases.push({ engine, fixture: fixture.name, scheme, width, viewport: viewport.name, status: "passed", controls, keyboard, titleRail, nextTitleRail, reload: true, navigation: true, savedWidth: width });
                   report.engines[engine].cases++;
                 }
                 await page.setViewportSize({ width: 1440, height: 1000 });
@@ -131,6 +133,7 @@ try {
             }
             if (fixture.name === "unconfigured") {
               await page.setViewportSize({ width: 1440, height: 1000 }); await selectScheme(page, "default"); await setWidth(page, "wide");
+              report.titleRails.push(await inspectTitleLayouts(page, engine));
               report.negativeCases.push(...await negativeJourneys(page, engine));
               // Exercise 8-bit hue rounding on the same renderer without rebuilding
               // navigation and replaying the complete keyboard matrix for every shade.
@@ -169,7 +172,8 @@ try {
   assert.equal(report.edgePaletteCases.length, edgeSeeds.length * 4, "Both engines and appearances must accept quantized edge colours");
   assert.equal(report.paletteDefects.length, 2, "Both engines must reject a foreign hue");
   assert.equal(report.navigation.length, 12, "Both menus must pass for every engine, appearance and adapter");
-  assert.equal(report.negativeCases.length, 44, "Both engines must refuse every rendered defect");
+  assert.equal(report.titleRails.length, 2, "Both engines must verify responsive and sticky title alignment");
+  assert.equal(report.negativeCases.length, 46, "Both engines must refuse every rendered defect");
   assert.equal(report.screenshots.length, 8, "Generic screenshots must cover both engines, appearances and device classes");
   report.completedMatrixCases = report.cases.length;
   report.ok = true;
@@ -265,6 +269,7 @@ async function zoomJourney(page, scheme, width, label) {
   try {
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
     layout = await inspectHeaderControls(page, { scheme, label: `${label}/CSS-layout-zoom-200%`, artworkSizes: true });
+    layout.titleRail = await inspectTitleRail(page, `${label}/CSS-layout-zoom-200%`);
     layout.pressed = await inspectPressedActions(page, { scheme, label: `${label}/layout-zoom-200%` });
     assert.equal(layout.snapshot.zoom, 2, "The layout zoom probe must really scale the page");
   } finally { await page.evaluate(() => document.documentElement.style.removeProperty("zoom")); }
@@ -273,12 +278,84 @@ async function zoomJourney(page, scheme, width, label) {
   let text;
   try {
     text = await inspectHeaderControls(page, { scheme, label: `${label}/text-sizing-200%`, artworkSizes: true });
+    text.titleRail = await inspectTitleRail(page, `${label}/text-sizing-200%`);
     text.pressed = await inspectPressedActions(page, { scheme, label: `${label}/text-sizing-200%` });
     assert.equal(text.snapshot.rem, original * 2, "The text sizing probe must really double rem units");
   } finally { await page.locator("html").evaluate(element => element.style.removeProperty("font-size")); }
   await ready(page, scheme, width);
   return { cssLayoutZoom: layout, textSizing: text, nativeBrowserChromeZoom: "not-automated" };
 }
+// Measure the text itself. A padded or translated label can drift inside a correctly aligned box.
+async function inspectTitleRail(page, label, sticky = false) {
+  await page.waitForFunction(active => {
+    const title = document.querySelector(".md-header__title");
+    const topic = title?.querySelector(active ? ".md-header__topic:last-child" : ".md-header__topic:first-child");
+    return topic && title.classList.contains("md-header__title--active") === active && getComputedStyle(topic).opacity === "1";
+  }, sticky);
+  const rail = await page.evaluate(active => {
+    const firstLetter = element => {
+      const node = [...element.childNodes].find(child => child.nodeType === Node.TEXT_NODE && child.textContent.trim());
+      const start = node.textContent.search(/\S/);
+      const range = new Range();
+      range.setStart(node, start);
+      range.setEnd(node, start + 1);
+      return range.getBoundingClientRect().left;
+    };
+    const topic = document.querySelector(active ? ".md-header__topic:last-child" : ".md-header__topic:first-child");
+    return {
+      title: firstLetter(topic.querySelector(".md-ellipsis")),
+      heading: firstLetter(document.querySelector(".md-content__inner h1")),
+      paragraph: firstLetter(document.querySelector(".md-content__inner > p")),
+      visibleWidth: topic.getBoundingClientRect().width,
+    };
+  }, sticky);
+  assert.ok(rail.visibleWidth > 0 && Math.abs(rail.title - rail.heading) <= .5 && Math.abs(rail.title - rail.paragraph) <= .5,
+    `${label}: title must align to body text ${JSON.stringify(rail)}`);
+  return rail;
+}
+
+async function inspectTitleLayouts(page, engine) {
+  const samples = [];
+  const sample = async (name, sticky = false) => samples.push({ name, ...await inspectTitleRail(page, `${engine}/${name}`, sticky) });
+  // A second page distinguishes the site title from the sticky document title.
+  await page.getByRole("link", { name: "Read the architecture page", exact: true }).click();
+  await page.waitForURL("**/second/");
+  await page.locator(".md-content h1").filter({ hasText: "Architecture" }).waitFor();
+  await page.addStyleTag({ content: ".md-content { min-height: 200vh }" });
+  for (const width of ["standard", "wide"]) {
+    await setWidth(page, width);
+    for (const viewport of [390, 959, 960, 1219, 1220, 1920]) {
+      await page.setViewportSize({ width: viewport, height: 800 });
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await sample(`${width}/${viewport}/site`);
+      await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
+      await sample(`${width}/${viewport}/sticky`, true);
+    }
+  }
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  // Check the least space available with both sidebars and enlarged text.
+  await page.setViewportSize({ width: 1220, height: 800 });
+  const originalSize = await page.locator("html").evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+  const large = await page.addStyleTag({ content: `html { font-size: ${originalSize * 2}px !important }` });
+  await sample("expanded-sidebar/large-text");
+  await large.evaluate(element => element.remove());
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.locator(".md-header .md-logo img").evaluate(image => image.style.width = "1.2rem");
+  await sample("square-logo");
+  const drift = await page.addStyleTag({ content: ".md-header__topic .md-ellipsis { position:relative; left:-2px }" });
+  await assert.rejects(() => inspectTitleRail(page, "drift"), /title must align to body text/);
+  await drift.evaluate(element => element.remove());
+  await page.locator(".md-header .md-logo").evaluate(element => element.remove());
+  await sample("absent-logo");
+  const sidebar = page.locator(".md-main__inner > .md-sidebar--primary");
+  await sidebar.evaluate(element => element.hidden = true);
+  await sample("hidden-sidebar");
+  await sidebar.evaluate(element => element.remove());
+  await sample("absent-sidebar");
+  await page.goto(new URL("/", page.url()).href, { waitUntil: "networkidle" });
+  return { engine, samples, textDriftRejected: true };
+}
+
 async function inspectCurrentNavigation(page, engine, fixture, scheme) {
   const primary = page.locator('.md-nav--primary a[aria-current="page"]');
   const outline = page.locator('.md-sidebar--secondary nav');
@@ -308,6 +385,13 @@ async function inspectCurrentNavigation(page, engine, fixture, scheme) {
     }
     assert.equal(controls[0].fill, controls[1].fill, "Both current navigation links share a tint");
     assert.equal(controls[0].ink, controls[1].ink, "Both current navigation links share text colour");
+    await page.mouse.move(0, 200);
+    const action = await page.locator(".md-search__button").evaluate(element => getComputedStyle(element).backgroundColor);
+    if (scheme === "default" || fixture === "unconfigured") {
+      assert.equal(controls[0].fill, action, "Current navigation must use the resting header action fill");
+    } else {
+      assert.ok(contrastRatio(controls[0].ink, action) < 4.5, "A slate variant is only needed for unreadable light ink");
+    }
     await page.getByRole("link", { name: "Read the architecture page", exact: true }).click();
     await page.locator('.md-content h1').filter({ hasText: "Architecture" }).waitFor();
     assert.equal((await primary.innerText()).trim(), "Architecture");
@@ -353,6 +437,7 @@ async function negativeJourneys(page, engine) {
   for (const [name, css, expected] of [
     ["current-page-rail", '.md-nav a[aria-current="page"] { border-inline-start: 3px solid!important }', /leading rail/],
     ["current-outline-tint", '.md-nav a[aria-current="location"] { background:var(--background)!important }', /distinguishable/],
+    ["detached-secondary-tint", '.md-nav a[aria-current] { background:var(--header-hover)!important }', /resting header action fill/],
   ]) {
     const style = await page.addStyleTag({ content: css });
     try { await assert.rejects(() => inspectCurrentNavigation(page, engine, "negative", "default"), expected); }

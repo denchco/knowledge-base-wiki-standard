@@ -13,7 +13,7 @@ status: draft
 | Evidence governance | Implemented candidate with stable numeric superscript citations, full accessible identities, exact row anchors, explanatory-note preservation, registered named-authority URLs and all-page output validation |
 | Shared header controls | Immutable rc.19 derives borderless control tones from each Wiki’s configured accent. The Standard checks rendered text, icons, and keyboard focus across palettes. [SRC-118](../sources.md#src-118) |
 | Human Zensical wiki | Governed reference runtime with Wide as the unconfigured fresh-desktop default, saved reader preferences, strict build, local assets, status-free navigation with retained lifecycle metadata, titles and controls, and one manifest-mapped canonical question consistently governed across its bounded reader routes |
-| Reader journey | Immutable rc.10 releases reusable advisory guidance under `DKBWS-PROMPT-001`. Start with a short answer, then give an explanation, worked application and exact reference. Review source fidelity manually. Consumer adoption remains separate. [SRC-090](../sources.md#src-090) |
+| Reader journey | Immutable rc.10 releases reusable advisory guidance under `DKBWS-PROMPT-001`. Start with a short answer, then give an explanation, worked application and exact reference. Review source fidelity manually. Consumer adoption remains separate. [SRC-128](../sources.md#src-128) |
 | Writing policy | ASD-STE100-inspired 80% default under `DKBWS-PROMPT-001`, carried by the mapped authoring policy, prompt, starter and shared instructions; prospective application, protected content and no computed compliance claim |
 | Operational LLM Wiki | Implemented with shared Codex/Claude authority, read order, maintenance, Graphify fallback, completion/cycle guards, and canonical live-URL response navigation |
 | Manifest and stable requirements | Implemented candidate with machine schemas, stable diagnostics, and explicit proof-obligation accounting for every requirement inherited from the selected profile; missing required evidence prevents a complete PASS |
@@ -44,7 +44,15 @@ The local Zensical service is registered as `denchco-kb-wiki-standard` at `http:
 
 The released Standard implementation extends `DKBWS-PROMPT-001` with development-cycle content assessment and a three-field next-step pattern. Its exact base is `31ee99b4c9c2da71e60c006d93a03f0e8ccff724`. The consumer-origin implementation is `ad966d4e43b56931ea22db804c4fde10704d043b`, tracked as `DKBWS-PROP-content-first-development-next-steps-08dfca0ab059007d75c4ed691a19f8bf`. Technical integration and governed intake are complete. Issue #34 is accepted as reusable under Standard decision `b0b5e8021a5a93feb767e486699ec7c524955da6` and included in immutable rc.6. Originating consumer release reconciliation and adoption remain separate. Verification in this checkout uses the complete maintainer contract, including its own managed service and read-only provenance. The isolated candidate's distribution receipt remains separate evidence and does not prove managed service status.
 
+## Candidate verification work
+
+The header follows the article inset as the sidebar changes. Both menus and secondary Wiki highlights share the resting button colour. The browser checks compare the visible title with article text and test the palette in both appearances.
+
+The working candidate checks source support against recorded assessments. The [correction exercise](../guides/reader-journey.md#check-a-corrected-claim) follows a fictional reading room through an update and recovery. The bounded fixture uses the rc.14 to rc.15 component recipe. It cannot establish release approval, independent consumer adoption or a production deployment.
+
 ## Current bounded priorities
+
+1. **Proposed update:** Review the Standard candidate through a protected PR. **Why it matters:** Consumers need an independently checkable record of the fixes. **Done when:** The tested commit has recorded approval, passing Verify and Dependency Review, and a documented migration impact.
 
 The owner approved both security and renderer PRs in the Standard and Documentation repositories. Immutable rc.21 includes the Standard changes. [SRC-126](../sources.md#src-126)
 

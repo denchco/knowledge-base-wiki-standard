@@ -44,7 +44,7 @@ const gates = [
   "check:browser",
   "check:appearance-browser",
   "check:header-browser",
-  ...(provenanceMode === "maintainer" ? ["service:status"] : []),
+  ...(provenanceMode === "maintainer" ? ["service:status", "check:llms:local"] : []),
 ];
 const receiptDirectory = path.join(root, "output", "verification");
 const receiptPath = path.join(receiptDirectory, "receipt.json");
@@ -205,6 +205,8 @@ function buildReceipt(provenance) {
     evidence("source-policy", "policy", "Personal, confidential, copyright, retention, correction, and deletion boundaries.", "SOURCE_POLICY.md"),
     evidence("licensing-decision", "policy", "Repository-wide MIT licence for original work, with third-party boundaries.", "LICENSING.md"),
     evidence("source-register", "evidence-register", "Stable source identities.", "docs/sources.md"),
+    evidence("claim-review", "review-record", "Dated assessments bound to the exact claims and their registered support.", "config/evidence-review.json"),
+    evidence("review-check", "verification-script", "Coverage and freshness of recorded assessments.", "scripts/check-evidence-review.mjs"),
     evidence("evidence-matrix", "evidence-matrix", "Claims mapped to support, state, and limitations.", "docs/evidence-matrix.md"),
     evidence("llm-wiki", "agent-contract", "Read order plus ingest, query, lint, authority, and generation boundaries.", "docs/llm-wiki/index.md"),
     evidence("prompt-contract", "prompt-contract", "Sequential clarification, prospective authoring defaults, and content-first development-cycle handoff protocol.", "prompts/instantiate-wiki.md"),
@@ -255,7 +257,7 @@ function buildReceipt(provenance) {
         result("DKBWS-OKF-002", ["lossless-fixtures"], ["conformance-fixtures", "schema-artifacts"]),
         result("DKBWS-OKF-003", ["bundle-mapping"], ["conformance-fixtures", "schema-artifacts"]),
         result("DKBWS-EVID-001", ["source-register"], ["canonical-content", "source-register"]),
-        result("DKBWS-EVID-002", ["evidence-review"], ["canonical-content", "evidence-matrix"]),
+        result("DKBWS-EVID-002", ["evidence-review"], ["canonical-content", "evidence-matrix", "source-register", "claim-review", "review-check"], "Each claim and its registered support match a recorded assessment. The check does not independently verify external source material."),
         result("DKBWS-LLM-001", ["agent-contract"], ["canonical-content", "llm-wiki"]),
         result("DKBWS-LINK-001", ["source-links"], ["canonical-content"]),
         result("DKBWS-HUMAN-004", ["source-consistency"], ["governing-question-repetitions", "governing-question-fixtures"], "The source gate proved one mapped canonical question and rejected ungoverned exact repetitions within the bounded reader set while leaving excluded records and subject-empty fixtures neutral."),

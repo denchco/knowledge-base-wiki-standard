@@ -3,7 +3,7 @@ standard:
   name: "DenchCo Knowledge Base Wiki Standard"
   version: "0.1.0-candidate"
   source: "https://github.com/denchco/knowledge-base-wiki-standard"
-  revision: "v0.1.0-rc.3"
+  revision: "46183bc02c3d818f5aac962a4fbebc49b6ac9659"
 profile: "standard-production"
 okf_version: "0.2"
 roles:

@@ -1,0 +1,43 @@
+name: Report a defect
+description: Report a reproducible fault in the Standard, its tooling or guidance.
+title: "[Defect] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A reproduction is enough. Use the separate Standard change form for a verified consumer implementation.
+        Report suspected security problems through [private security reporting](https://github.com/denchco/knowledge-base-wiki-standard/security/advisories/new).
+  - type: input
+    id: revision
+    attributes:
+      label: Release tag or commit
+      description: Use unknown if you cannot identify the revision.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      description: Include the profile, tool versions and smallest safe example that show the behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Observed result
+      description: Include only relevant public evidence. Remove personal and sensitive information.
+    validations:
+      required: true
+  - type: checkboxes
+    id: disclosure
+    attributes:
+      label: Public disclosure
+      options:
+        - label: I removed secrets, personal data, private paths, restricted material and vulnerability details.
+          required: true

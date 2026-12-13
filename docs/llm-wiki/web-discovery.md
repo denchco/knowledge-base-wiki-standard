@@ -27,4 +27,4 @@ Zensical UI `0.0.43` limits locale discovery to alternate links with `hreflang`.
 
 The browser contract opens search, follows an architecture result, checks Escape and reopening, and rejects off-origin code, data, and sitemap requests. The configured Google Fonts stylesheet and font files stay outside that runtime boundary.
 
-The live `dev` command serves from isolated `site-local/` using generated `zensical.local.toml`. Markdown discovery applies to `site/` after the static build and publisher complete.
+The live `dev` command uses `zensical.local.toml` and serves the local build from `site-local/`. The preview publisher regenerates the Markdown alternates when HTML changes. Run `npm run check:llms:local` to check the managed identity, each advertised Markdown response and its matching HTML link. Static publication uses the separate `site/` directory.

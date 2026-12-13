@@ -115,7 +115,7 @@ Only this repository's released specification, schemas, and profile definitions 
 <details>
 <summary><strong>Candidate status</strong></summary>
 
-The implementation version is `0.1.0-candidate`. Immutable prereleases through `v0.1.0-rc.8` have exact verified release commits. The default branch may contain unreleased improvements; it is not the default stack for a new Wiki. `npm run standard:stack -- resolve --json` selects and verifies the current eligible release.
+The implementation version is `0.1.0-candidate`. Immutable prereleases through `v0.1.0-rc.21` have exact verified release commits. The default branch may contain unreleased improvements; it is not the default stack for a new Wiki. `npm run standard:stack -- resolve --json` selects and verifies the current eligible release.
 
 The npm package uses `0.1.0-candidate`. Python project metadata represents the candidate as PEP 440 `0.1.0rc0`; neither denotes a public `0.1.0` release.
 
@@ -158,9 +158,10 @@ npm ci
 uv sync --frozen
 npm run browser:install
 node scripts/check-provenance.mjs --mode maintainer
-npm run verify
 npm run service:register
 npm run service:start
+npm run service:status
+npm run verify
 ```
 
 `node --version` must report `v24.22.3`, and `jj --version` must report `jj 0.45.1`. npm installation enforces the package engines. A Git-only distribution or CI checkout uses `node scripts/check-provenance.mjs --mode distribution`. This mode does not establish maintainer provenance.

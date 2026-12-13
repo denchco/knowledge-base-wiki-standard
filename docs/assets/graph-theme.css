@@ -24,3 +24,18 @@ html body .vis-tooltip, #graph3d .float-tooltip-kap {
   border: 1px solid var(--graph-border);
   box-shadow: none;
 }
+
+button.search-item, button.neighbor-link {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  text-align: start;
+  font-family: inherit;
+  border: none;
+  background: transparent;
+}
+button.neighbor-link { border-inline-start: 3px solid; }
+button.search-item:focus-visible, button.neighbor-link:focus-visible, #info-content:focus-visible {
+  outline: 2px solid var(--graph-focus);
+  outline-offset: -2px;
+}

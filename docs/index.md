@@ -16,6 +16,12 @@ Public human documentation is published at <https://denchco.github.io/knowledge-
 
 Use an OKF-compatible canonical Markdown knowledge layer; add explicit evidence governance; publish coordinated Human and LLM Wikis; render the Human Wiki with Zensical and the DenchCo visual profile; expose relationships through Graphify; and prove every claimed capability through executable conformance checks.
 
+## Start here
+
+- To create an independent wiki, give an AI agent only <https://github.com/denchco/knowledge-base-wiki-standard>. The repository's canonical prompt begins an adaptive seed-or-subject-empty interview and infers routine local defaults.
+- [Shape the reader journey](guides/reader-journey.md) moves from an agreed question and short answer to explanation, examples and exact reference.
+- [Check a corrected claim](guides/reader-journey.md#check-a-corrected-claim) against its sources and limits.
+
 ## The system
 
 ```mermaid
@@ -42,10 +48,8 @@ flowchart TB
 
 Read from top to bottom: source material becomes inspectable evidence, then maintained knowledge. That shared knowledge directly serves three separately presented surfaces: the Human Wiki, the LLM Wiki for agents, and Graphify. Each path then converges on verification. The boxes are views over one corpus, not independent knowledge stores. The labels, order, and this explanation carry the authority distinction without custom node styling.
 
-## Start here
+## Reference
 
-- To create an independent wiki, give an AI agent only <https://github.com/denchco/knowledge-base-wiki-standard>. The repository's canonical prompt begins an adaptive seed-or-subject-empty interview and infers routine local defaults.
-- [Shape the reader journey](guides/reader-journey.md) moves from an agreed question and short answer to explanation, examples and exact reference.
 - [Architecture](architecture.md) explains the complete system.
 - [Normative specification](spec/index.md) defines conformance.
 - [Requirements](spec/requirements.md) provides stable rule identifiers.

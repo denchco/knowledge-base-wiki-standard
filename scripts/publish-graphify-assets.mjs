@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
+import { linkedSourceIds, mappedSourceRegister, sourceRegisterRows } from "./link-source-citations.mjs";
 import { scriptSafeJson } from "./html-script-json.mjs";
 import { deriveAppearance } from "./wiki-appearance.mjs";
 import { maintainedSchemas, schemaSourceUrl } from "./graph-schema-discovery.mjs";
@@ -29,9 +30,8 @@ const sceneBackground = appearance?.dark.background ?? process.env.GRAPHIFY_SCEN
 const panelBorder = appearance ? alpha(primary, 0.24) : process.env.GRAPHIFY_PANEL_BORDER ?? "rgba(0, 77, 128, 0.24)";
 const panelDivider = appearance ? alpha(primary, 0.16) : process.env.GRAPHIFY_PANEL_DIVIDER ?? "rgba(0, 77, 128, 0.16)";
 const linkColor = appearance ? alpha(appearance.dark.accent, 0.50) : process.env.GRAPHIFY_LINK_COLOR ?? "rgba(217, 231, 240, 0.50)";
-const sourceIdPattern = process.env.GRAPHIFY_SOURCE_ID_PATTERN ?? "[A-Z][A-Z0-9]+-\\d{3}";
-const sourceIdRegex = new RegExp(`\\b${sourceIdPattern}\\b`, "g");
-const exactSourceIdRegex = new RegExp(`^${sourceIdPattern}$`);
+const sourceIdPattern = process.env.GRAPHIFY_SOURCE_ID_PATTERN;
+const register = mappedSourceRegister(root);
 const palette = (process.env.GRAPHIFY_PALETTE ?? `${primary},#9b5d00,#007c78,#15803d,#5c6f7f,#b45309,#c0382b,#003f69`)
   .split(",")
   .map((entry) => entry.trim())
@@ -115,8 +115,8 @@ function graphThemeAssets() {
   const configuration = {
     fallbackScheme: appearance?.config.appearance === "dark" ? "slate" : "default",
     palettes: appearance ? { default: graphPalette(appearance.light), slate: graphPalette(appearance.dark) } : {
-      default: { background: pageBackground, surface: "#ffffff", text, muted: "#52606d", border: "#aab7c0", accent: primary, accentContrast: "#ffffff", hover: "#d9e7f0", focus: primaryDark },
-      slate: { background: "#111a1e", surface: "#18242a", text: "#e5eef1", muted: "#b5c2c9", border: "#798f9a", accent: "#83c4ff", accentContrast: "#111a1e", hover: "#212d37", focus: "#abd6ff" },
+      default: { background: pageBackground, surface: "#ffffff", text, muted: "#52606d", border: "#aab7c0", accent: primary, accentContrast: "#ffffff", hover: "#e2ebf0", focus: primaryDark },
+      slate: { background: "#111a1e", surface: "#18242a", text: "#e5eef1", muted: "#b5c2c9", border: "#798f9a", accent: "#83c4ff", accentContrast: "#111a1e", hover: "#253640", focus: "#abd6ff" },
     },
   };
   return `<script id="graph-theme-config" type="application/json">${scriptSafeJson(configuration)}</script>
@@ -713,25 +713,9 @@ function fileHierarchyLayer(nodes, existingEdges, communityId) {
 }
 
 function sourceCatalog() {
-  const sourceFile = path.join(root, "docs/sources.md");
-  if (!fs.existsSync(sourceFile)) return new Map();
-
-  const sources = new Map();
-  const markdown = fs.readFileSync(sourceFile, "utf8");
-  for (const line of markdown.split(/\r?\n/)) {
-    if (!line.trim().startsWith("|")) continue;
-    const cells = line.split("|").map((cell) => cell.trim()).filter(Boolean);
-    const sourceCellIndex = cells.findIndex((cell) => new RegExp(sourceIdPattern).test(cell));
-    const id = sourceCellIndex >= 0
-      ? cells[sourceCellIndex].match(new RegExp(sourceIdPattern))?.[0]
-      : undefined;
-    if (!id || sources.has(id)) continue;
-    const title = (cells[sourceCellIndex + 1] ?? id)
-      .replace(/<span\s+id="src-\d{3}"><\/span>/gi, "")
-      .trim();
-    sources.set(id, { id, title });
-  }
-  return sources;
+  const sourceFile = path.join(root, register);
+  if (!sourceFile || !fs.existsSync(sourceFile)) return new Map();
+  return sourceRegisterRows(fs.readFileSync(sourceFile, "utf8"), sourceIdPattern);
 }
 
 function sourceReferenceLayer(nodes, existingEdges, communityId) {
@@ -743,11 +727,11 @@ function sourceReferenceLayer(nodes, existingEdges, communityId) {
   const sourceCommunityName = "Source Evidence: Source IDs";
   const sourceColor = palette[2] ?? primary;
   const sourceNodeById = new Map();
-  const sourceRegisterNode = nodeBySource.get("docs/sources.md");
+  const sourceRegisterNode = nodeBySource.get(register);
 
   for (const source of sources.values()) {
     const nodeId = `source_${source.id.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
-    sourceNodes.push(syntheticNode(nodeId, source.id, `${source.id}: ${source.title}`, communityId, sourceCommunityName, "docs/sources.md", sourceColor, 13));
+    sourceNodes.push(syntheticNode(nodeId, source.id, `${source.id}: ${source.title}`, communityId, sourceCommunityName, register, sourceColor, 13));
     sourceNodeById.set(source.id, nodeId);
 
     if (sourceRegisterNode) {
@@ -771,11 +755,10 @@ function sourceReferenceLayer(nodes, existingEdges, communityId) {
 
   for (const filePath of markdownFiles(path.join(root, "docs"))) {
     const sourceFile = path.relative(root, filePath).replaceAll(path.sep, "/");
-    if (sourceFile === "docs/sources.md") continue;
     const sourceNode = nodeBySource.get(sourceFile);
     if (!sourceNode) continue;
 
-    const citedSourceIds = [...new Set(fs.readFileSync(filePath, "utf8").match(sourceIdRegex) ?? [])];
+    const citedSourceIds = linkedSourceIds(fs.readFileSync(filePath, "utf8"), sourceFile, register, sourceIdPattern);
     for (const sourceId of citedSourceIds) {
       const targetNode = sourceNodeById.get(sourceId);
       if (!targetNode) continue;
@@ -985,7 +968,18 @@ function syncGraphHtml(filePath, nodes, edges) {
   const html = fs.readFileSync(filePath, "utf8");
   if (!html.includes("const RAW_NODES") || !html.includes("const RAW_EDGES")) return;
   const legend = legendFromNodes(nodes);
+  // Remove Graphify's independent palette and preference store before
+  // embedding the Wiki bridge. Search results and neighbours are actions.
   const updated = html
+    .replace(/<script id="graphify-theme-init">[\s\S]*?<\/script>/, "")
+    .replace(/<div id="theme-wrap"[^>]*>[\s\S]*?<\/div>/, "")
+    .replace(/^  #theme-wrap[^\n]*\n/gm, "")
+    .replace(/\/\/ Theme toggle [^\n]*\n[\s\S]*?^applyTheme\(themePref\(\)\);/m, "")
+    .replace('<input id="search"', '<input id="search" aria-label="Search graph nodes" aria-controls="search-results"')
+    .replace('<div id="info-content">', '<div id="info-content" role="region" aria-label="Selected node" tabindex="-1">')
+    .replace("const el = document.createElement('div');\n    el.className = 'search-item';",
+      "const el = document.createElement('button');\n    el.type = 'button';\n    el.className = 'search-item';")
+    .replace(/<span class="neighbor-link"([^\n]+?)<\/span>/, '<button type="button" class="neighbor-link"$1</button>')
     .replace(
       /https:\/\/(?:unpkg\.com|cdn\.jsdelivr\.net\/npm)\/vis-network@[^/]+\/standalone\/umd\/vis-network\.min\.js/g,
       "../vendor/vis-network.min.js",

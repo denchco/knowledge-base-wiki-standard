@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { parse } from "yaml";
 
 export const DEFAULT_STANDARD_SOURCE = "https://github.com/denchco/knowledge-base-wiki-standard";
 export const STACK_REPORT_SCHEMA = "https://denchco.github.io/knowledge-base-wiki-documentation/schema/standard-stack-report-v1.json";
@@ -241,6 +240,10 @@ export const resolveLatestStack = resolveStandardStack;
 
 export async function checkWikiStack(root, options = {}) {
   let manifest;
+  // Release resolution runs before the first frozen install. Only checks read YAML.
+  const { parse } = await import("yaml").catch(() => {
+    throw new StackResolutionError("STACK-INSTALLED", "Run npm ci in the trusted Standard checkout before checking an installed Wiki.");
+  });
   try { manifest = parse(fs.readFileSync(path.join(path.resolve(root), ".wiki-standard.yaml"), "utf8")); }
   catch { throw new StackResolutionError("STACK-INSTALLED", "The target must have a readable, valid .wiki-standard.yaml manifest."); }
   const source = canonicalStandardSource(manifest?.standard?.source);

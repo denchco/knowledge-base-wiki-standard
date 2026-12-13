@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { markdownAlternate, publishLlms } from "./publish-llms.mjs";
+import { checkLiveDiscovery, markdownAlternate, publishLlms } from "./publish-llms.mjs";
 
 function fixture(base = "https://example.org/project/") {
   const root = mkdtempSync(path.join(tmpdir(), "llms-v2-"));
@@ -51,5 +51,20 @@ test("missing canonical root and unbuilt discovery targets fail visibly", () => 
     assert.throws(() => publishLlms(root), /not a published/);
     writeFileSync(path.join(root, "site/index.html"), "<html><head></head></html>");
     assert.throws(() => publishLlms(root), /canonical/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("local discovery rejects stale files, dead links and HTML fallbacks", async () => {
+  const base = "http://127.0.0.1:8017/";
+  const root = fixture(base);
+  try {
+    const fetchLocal = async url => new Response(readFileSync(path.join(root, "site", url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname)));
+    publishLlms(root);
+    assert.equal(await checkLiveDiscovery(base, fetchLocal), 1);
+    await assert.rejects(checkLiveDiscovery(base, url => url.pathname.endsWith(".md") ? new Response("", { status: 404 }) : fetchLocal(url)), /404/);
+    writeFileSync(path.join(root, "site/guide/page/index.md"), "<html>Fallback</html>");
+    await assert.rejects(checkLiveDiscovery(base, fetchLocal), /did not serve/);
+    rmSync(path.join(root, "site/guide/page/index.html"));
+    assert.throws(() => publishLlms(root), /not a published/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

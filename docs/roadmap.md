@@ -7,7 +7,14 @@ status: draft
 
 # Roadmap
 
-The [current release record](project/release-readiness.md) tracks the prior rc.6–rc.8 releases and immutable rc.9 at `8800e139d73fd58ee1bd756d3e5497f62ed678e4`. Documentation adopted rc.9 at `25d72256aa29abd6039095e1fbca3c2363d234e8` and passed complete verification, protected deployment and public proof. `STD-VAL-014` is resolved for those exact revisions and dates. Historical failures remain recorded; other consumer records, pins and adoption states remain unchanged. [SRC-088](sources.md#src-088), [SRC-089](sources.md#src-089)
+The [project status](project/status.md) records immutable rc.21. [SRC-126](./sources.md#src-126) The earlier milestones below preserve their original scope. A consumer selects its own adoption date.
+
+## Changes after rc.9
+
+- The reader journey and shared header became available in rc.10 and rc.11. [SRC-128](./sources.md#src-128) [SRC-129](./sources.md#src-129)
+- The safe update guide and installer checks followed in rc.16 and rc.17. [SRC-104](./sources.md#src-104) [SRC-105](./sources.md#src-105)
+- Releases rc.18 and rc.19 refined question spacing and header contrast. [SRC-115](./sources.md#src-115) [SRC-118](./sources.md#src-118)
+- Releases rc.20 and rc.21 qualified the renderer and dependency updates. [SRC-121](./sources.md#src-121) [SRC-126](./sources.md#src-126)
 
 ## Completed through `v0.1.0-rc.5`
 

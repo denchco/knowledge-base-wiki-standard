@@ -1,7 +1,7 @@
 /* Production content accents, scoped away from Zensical's runtime chrome. */
 
 .md-typeset table thead th {
-  background-color: var(--md-accent-fg-color--transparent);
+  background-color: var(--table-header);
   color: var(--md-default-fg-color);
 }
 
@@ -16,3 +16,13 @@
 .md-typeset .source-citations a:not(:hover) { text-decoration: none; }
 .md-typeset .source-citations a::before,
 .md-typeset .source-citations a::after { content: none; }
+
+.md-typeset .table-scroll-hint {
+  margin-block: .6rem .2rem;
+  color: var(--muted);
+  font-size: var(--compact-data-font-size);
+}
+.md-typeset .md-typeset__table[aria-describedby^="wiki-table-hint-"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}

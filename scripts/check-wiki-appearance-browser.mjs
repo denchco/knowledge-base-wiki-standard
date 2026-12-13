@@ -363,6 +363,13 @@ async function runUnconfiguredCase(origin, viewport) {
     assert.equal(await page.locator("html").getAttribute("data-layout-default-width"), null);
     assert.equal(await page.locator('script[src$="/assets/appearance/appearance.js"]').count(), 0);
     assert.equal(await page.evaluate(key => localStorage.getItem(key), widthKey), null, "Fresh Wide must not need a saved choice");
+    for (const [scheme, header, rest] of [["default", "#ffffff", "#e2ebf0"], ["slate", "#18242a", "#253640"]]) {
+      await setScheme(page, scheme);
+      await ready(page, scheme, "wide");
+      await inspectAppearance(page, header, { headerControlSurface: rest, accentLightest: rest }, viewport.width);
+    }
+    await setScheme(page, "default");
+    await ready(page, "default", "wide");
     if (viewport.width === 390) {
       assert.equal(await page.locator(".layout-width-toggle").isVisible(), false);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -419,6 +426,7 @@ async function inspectNavigation(page) {
 }
 
 async function inspectAppearance(page, accent, palette, viewportWidth) {
+  await page.mouse.move(0, 200);
   const snapshot = await page.evaluate(() => {
     const rgba = value => {
       const values = value.match(/[\d.]+/gu)?.map(Number) || [];
@@ -457,6 +465,7 @@ async function inspectAppearance(page, accent, palette, viewportWidth) {
       tableScroller: table,
       scheme: document.body.dataset.mdColorScheme,
       header: inspect(".md-header__topic"),
+      action: inspect('.md-header form[data-md-component="palette"] label:not([hidden])'),
       headerControls: [...document.querySelectorAll(".md-header__button, .layout-width-toggle")]
         .filter(element => element.getBoundingClientRect().width > 0)
         .map(element => ({ label: element.getAttribute("aria-label") || element.getAttribute("title") || element.tagName, ...inspect(element) })),
@@ -472,9 +481,10 @@ async function inspectAppearance(page, accent, palette, viewportWidth) {
   report.lastObservation = snapshot;
   const rgb = hex => [1, 3, 5].map(offset => Number.parseInt(hex.slice(offset, offset + 2), 16));
   assert.deepEqual(snapshot.header.background, rgb(accent), "The supplied accent must be visibly present on the header");
-  assert.deepEqual(snapshot.selected.background, rgb(palette.selectedBackground), "Selected navigation must use its scheme-specific tint");
-  assert.deepEqual(snapshot.question.background, rgb(palette.questionBackground));
-  assert.deepEqual(snapshot.table.background, rgb(palette.tableHeader));
+  assert.deepEqual(snapshot.action.background, rgb(palette.headerControlSurface), "Rendered resting action fill");
+  for (const role of ["selected", "question", "table"]) {
+    assert.deepEqual(snapshot[role].background, rgb(palette.accentLightest), `${role} must use the common secondary tint`);
+  }
   for (const [role, result] of Object.entries(snapshot)) {
     if (!result || typeof result.contrast !== "number") continue;
     assert.ok(result.contrast >= 4.5, `${role} contrast ${result.contrast.toFixed(2)} is insufficient: ${JSON.stringify(result)}`);

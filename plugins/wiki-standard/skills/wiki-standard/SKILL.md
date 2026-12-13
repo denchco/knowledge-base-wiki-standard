@@ -7,7 +7,11 @@ description: Create or maintain an evidence-governed Knowledge Base Wiki using t
 
 Use the target repository's `AGENTS.md`, `.wiki-standard.yaml`, declared specification, LLM entry point, and project status. They define its selected profile and local choices. This plugin supplies workflow guidance, not normative authority or a subject corpus.
 
-For a new Wiki, resolve an immutable revision of `https://github.com/denchco/knowledge-base-wiki-standard` and follow its `prompts/instantiate-wiki.md` URL-only adaptive discovery. Create an independent repository and subject-owned knowledge. Preserve the user's requirements, existing evidence and stronger local rules.
+## Select the workflow
+
+- **New Wiki.** A request to create a Wiki from `https://github.com/denchco/knowledge-base-wiki-standard` goes straight to `prompts/instantiate-wiki.md` in the trusted Standard checkout. For older resolver checkouts that import YAML at startup, run `npm ci` first. Use `npm run standard:stack -- resolve --json` to verify the latest published immutable release, exact commit and successful Verify run. Read the selected revision and install its frozen locks there. Never substitute branch HEAD. Use the independent starter and the user's subject. Keep a blank start free of invented evidence.
+- **Check for updates.** In the trusted checkout with its locked npm dependencies installed, run `npm run standard:stack -- check <wiki> --json`. Report the relation and both identities. The check leaves the pin and files untouched. It cannot prove local file integrity or conformance.
+- **Authorised update.** Follow `prompts/update-wiki.md` at the chosen release. Compare the complete file inventory with `npm run wiki:update:review` when the exact recipe exists. Review additions and removals, including both sides of a rename. Preserve the corpus, evidence, unknown fields, deviations, stronger controls and local settings. Qualify the target and its rollback before recording adoption. Release, publication and deployment each need their own authority.
 
 For new original prose, use the target's mapped authoring policy and its pinned Standard. Where that revision adopts the ASD-STE100-inspired 80% default, apply it as a pragmatic style preference. Preserve meaning, exact source forms and local requirements. Do not claim a computed or official compliance score, impose a newer policy on an older pin, or trigger a retrospective rewrite.
 

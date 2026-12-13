@@ -281,7 +281,7 @@ if (starterService?.classification !== "adapt-from-release"
 const starterServiceMarker = starterEntries.find((candidate) => candidate?.target === "docs/assets/service-identity.json");
 if (starterServiceMarker?.classification !== "render-template"
   || starterServiceMarker?.template !== "starter/templates/docs/assets/service-identity.json.tmpl"
-  || starterServiceMarker?.always !== true
+  || starterServiceMarker?.always === true
   || !(starterServiceMarker?.requirements ?? []).includes("DKBWS-RUNTIME-002")) {
   failures.push("starter must render a project-owned managed service marker for DKBWS-RUNTIME-002");
 }

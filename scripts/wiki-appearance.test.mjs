@@ -54,7 +54,7 @@ test("published schema and runtime validator agree for valid and malformed fixtu
 test("pale brand survives verbatim and its darker shades preserve the requested family", () => {
   const result = deriveAppearance(config);
   assert.deepEqual([result.light.accent, result.light.accentDark, result.light.accentDarker, result.light.accentVisited],
-    ["#505c4d", "#455142", "#3b4638", "#596555"]);
+    ["#505c4d", "#455142", "#3b4638", "#586455"]);
   for (const palette of [result.light, result.dark]) {
     assert.equal(palette.brandAccent, config.accent);
     assert.equal(palette.headerBackground, config.accent);
@@ -64,8 +64,9 @@ test("pale brand survives verbatim and its darker shades preserve the requested 
     assert.equal(palette.questionText, palette.accent);
     assert.equal(palette.questionBorder, palette.accent);
   }
-  assert.equal(result.light.questionBackground, config.accent);
-  assert.equal(result.light.tableHeader, config.accent);
+  assert.equal(result.light.headerControlSurface, "#d5ded3");
+  assert.equal(result.light.questionBackground, result.light.headerControlSurface);
+  assert.equal(result.light.tableHeader, result.light.headerControlSurface);
   assert.ok(contrast(result.light.accent, config.accent) > 5.8);
 });
 
@@ -88,6 +89,14 @@ test("quantized saturated, dark, neutral and generated seeds retain contrast", (
       }
       assert.equal(palette.headerBackground, accent);
       assert.equal(palette.headerSurface, accent);
+      for (const role of ["selectedBackground", "questionBackground", "tableHeader"]) {
+        assert.equal(palette[role], palette.accentLightest, `${accent} ${name}.${role} secondary tint`);
+      }
+      if (name === "light") assert.equal(palette.accentLightest, palette.headerControlSurface);
+      else assert.ok(contrast(palette.text, palette.headerControlSurface) < 4.5,
+        `${accent}: a dark alternative is only necessary when the action tint fails with light text`);
+      assert.equal(new Set([palette.accent, palette.accentDark, palette.accentDarker, palette.accentVisited]).size, 4,
+        `${accent} ${name}: preserve distinct link states`);
       for (const surface of [palette.background, palette.surface]) assert.ok(contrast(palette.selectedBackground, surface) >= 1.2);
       assert.ok(contrast(palette.selectedText, palette.selectedBackground) >= 4.5);
 
@@ -113,6 +122,7 @@ test("all three control fills use a light tone of the configured colour or a neu
   const families = [
     ["#32541c", 1], ["#b03a3e", 0], ["#de9e28", 0], ["#005ea8", 2],
     ["#0000ff", 2], ["#78208c", 2], ["#000000", null], ["#777777", null], ["#ffffff", null],
+    ["#c5c5c5", null], ["#16f150", 1],
   ];
   for (const [accent, dominant] of families) {
     const { light, dark } = deriveAppearance({ ...config, accent });
