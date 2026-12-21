@@ -272,6 +272,12 @@ entries:
     classification: "render-template"
     template: "starter/templates/zensical.toml.tmpl"
     requirements: ["DKBWS-HUMAN-001", "DKBWS-RENDER-001"]
+  - target: "overrides/partials/header.html"
+    role: "responsive-site-title"
+    classification: "render-template"
+    template: "starter/templates/overrides/partials/header.html.tmpl"
+    dependency_closure: "Use the pinned Jinja header with custom_dir, the paired layout-width.css rules and the optional project.extra.mobile_title setting."
+    requirements: ["DKBWS-RENDER-001", "DKBWS-DESIGN-002"]
   - target: "overrides/partials/nav-item.html"
     role: "status-free-navigation"
     classification: "render-template"

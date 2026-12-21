@@ -46,6 +46,26 @@ body[data-md-color-scheme] {
   transform: none !important;
 }
 
+/* A short site name is optional. Keep the full name in the accessibility
+   tree on narrow screens and leave the native scrolled page title alone. */
+.md-header__topic .wiki-mobile-title {
+  display: none;
+}
+
+@media screen and (width < 37.5em) {
+  .md-header__topic .wiki-full-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .md-header__topic .wiki-mobile-title {
+    display: block;
+  }
+}
+
 /* Reserve the primary rail independently of the logo's intrinsic dimensions.
    A hidden navigation column uses the collapsed layout even on a large screen. */
 @media screen and (min-width: 76.25em) {

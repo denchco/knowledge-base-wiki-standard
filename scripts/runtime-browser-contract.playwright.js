@@ -1146,7 +1146,20 @@ export default async (page, options = {}) => {
     viewportName: "768px tablet",
   });
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  // Test the Wiki's own label as well as the generic header fixtures.
+  const mobileTitle = page.locator(".md-header__topic:first-child .wiki-mobile-title");
+  const labelCount = await mobileTitle.count();
+  check(labelCount === (options.mobileTitle ? 1 : 0), "The header must render a short title only when one is configured");
+  if (labelCount === 1) {
+    check(await mobileTitle.textContent() === options.mobileTitle, "The header must use the configured mobile title");
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const fits = await mobileTitle.evaluate(label => label.clientWidth > 0 && label.scrollWidth <= label.clientWidth);
+      check(fits, `The configured mobile title must fit without truncation at ${width}px`);
+    }
+  } else {
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
   const mobileNavigation = await inspectNavigation("mobile");
   const mobileGoverningQuestion = await inspectGoverningQuestion(
     "mobile",

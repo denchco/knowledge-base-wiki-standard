@@ -46,6 +46,8 @@ The released Standard implementation extends `DKBWS-PROMPT-001` with development
 
 ## Candidate verification work
 
+The candidate uses **Standard** as its short Wiki name on narrow screens. The [header migration guide](../reference/header-controls-migration.md) explains how to opt in.
+
 The header follows the article inset as the sidebar changes. Both menus and secondary Wiki highlights share the resting button colour. The browser checks compare the visible title with article text and test the palette in both appearances.
 
 The working candidate checks source support against recorded assessments. The [correction exercise](../guides/reader-journey.md#check-a-corrected-claim) follows a fictional reading room through an update and recovery. The bounded fixture uses the rc.14 to rc.15 component recipe. It cannot establish release approval, independent consumer adoption or a production deployment.

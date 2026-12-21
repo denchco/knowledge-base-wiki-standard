@@ -6,16 +6,16 @@ import { spawn, execFileSync } from "node:child_process";
 import { chromium, webkit } from "@playwright/test";
 import { rendererVersion } from "./check-zensical-runtime.mjs";
 import { deriveAppearance, renderAppearanceCss } from "./wiki-appearance.mjs";
-import { buildHeaderFixture } from "./header-browser-fixture.mjs";
-import { assertHeaderSnapshot, measureHeader, inspectHeaderControls, inspectPressedActions, contrastRatio, checkBrandTones, tabTo, assertFocus } from "./header-browser-contract.mjs";
+import { buildHeaderFixture, referenceSiteName, compactTitleFixture } from "./header-browser-fixture.mjs";
+import { assertHeaderSnapshot, measureHeader, inspectHeaderControls, inspectPressedActions, inspectTitleRail, inspectResponsiveTitles, contrastRatio, checkBrandTones, tabTo, assertFocus } from "./header-browser-contract.mjs";
 
 const root = process.cwd(), output = path.join(root, "output/verification/header");
 const palette = 'form[data-md-component="palette"]';
 const widthKey = "denchco-kb-wiki-layout-width";
 const fixtures = [
-  { name: "unconfigured", config: null },
-  { name: "pale-brand", config: { schemaVersion: "1.0", accent: "#e1efdd", appearance: "light", width: "wide" } },
-  { name: "blue-brand", config: { schemaVersion: "1.0", accent: "#005ea8", appearance: "dark", width: "standard" } },
+  { name: "unconfigured", siteName: referenceSiteName, config: null },
+  { name: "pale-brand", ...compactTitleFixture, config: { schemaVersion: "1.0", accent: "#e1efdd", appearance: "light", width: "wide" } },
+  { name: "blue-brand", siteName: referenceSiteName, mobileTitle: "   ", config: { schemaVersion: "1.0", accent: "#005ea8", appearance: "dark", width: "standard" } },
   ...Object.entries({ gold: "#de9e28", red: "#b03a3e", forest: "#32541c", saturated: "#0000ff", white: "#ffffff", black: "#000000" })
     .map(([name, accent]) => ({ name, coloursOnly: true, config: { schemaVersion: "1.0", accent, appearance: "light", width: "wide" } })),
 ];
@@ -23,7 +23,7 @@ const edgeSeeds = ["#777778", "#242526", "#fefdfd", "#ffff00", "#00ff00", "#2129
 const configured = fixtures.filter(fixture => fixture.config);
 const report = {
   schemaVersion: "1.0", ok: false, requirement: "DKBWS-DESIGN-002", renderer: `zensical-${rendererVersion}`,
-  engines: {}, cases: [], paletteCases: [], edgePaletteCases: [], paletteDefects: [], navigation: [], titleRails: [], negativeCases: [], screenshots: [], expectedMatrixCases: 96,
+  engines: {}, cases: [], paletteCases: [], edgePaletteCases: [], paletteDefects: [], navigation: [], titleRails: [], responsiveTitles: [], negativeCases: [], screenshots: [], expectedMatrixCases: 96,
   zoomScope: "Browser-rendered CSS layout zoom at 200%, root text sizing at 200%, and 320 CSS-pixel reflow (400%-equivalent width from 1280). Native browser-chrome zoom UI and OS magnifiers are not automated by this contract.",
 };
 let activePage, failure;
@@ -131,6 +131,9 @@ try {
                 report.engines[engine].cases++;
               }
             }
+            if (fixture.siteName) {
+              report.responsiveTitles.push({ engine, fixture: fixture.name, ...await inspectResponsiveTitles(page, fixture) });
+            }
             if (fixture.name === "unconfigured") {
               await page.setViewportSize({ width: 1440, height: 1000 }); await selectScheme(page, "default"); await setWidth(page, "wide");
               report.titleRails.push(await inspectTitleLayouts(page, engine));
@@ -173,6 +176,7 @@ try {
   assert.equal(report.paletteDefects.length, 2, "Both engines must reject a foreign hue");
   assert.equal(report.navigation.length, 12, "Both menus must pass for every engine, appearance and adapter");
   assert.equal(report.titleRails.length, 2, "Both engines must verify responsive and sticky title alignment");
+  assert.equal(report.responsiveTitles.length, 6, "Both engines must cover configured, absent and blank mobile titles");
   assert.equal(report.negativeCases.length, 46, "Both engines must refuse every rendered defect");
   assert.equal(report.screenshots.length, 8, "Generic screenshots must cover both engines, appearances and device classes");
   report.completedMatrixCases = report.cases.length;
@@ -285,35 +289,6 @@ async function zoomJourney(page, scheme, width, label) {
   await ready(page, scheme, width);
   return { cssLayoutZoom: layout, textSizing: text, nativeBrowserChromeZoom: "not-automated" };
 }
-// Measure the text itself. A padded or translated label can drift inside a correctly aligned box.
-async function inspectTitleRail(page, label, sticky = false) {
-  await page.waitForFunction(active => {
-    const title = document.querySelector(".md-header__title");
-    const topic = title?.querySelector(active ? ".md-header__topic:last-child" : ".md-header__topic:first-child");
-    return topic && title.classList.contains("md-header__title--active") === active && getComputedStyle(topic).opacity === "1";
-  }, sticky);
-  const rail = await page.evaluate(active => {
-    const firstLetter = element => {
-      const node = [...element.childNodes].find(child => child.nodeType === Node.TEXT_NODE && child.textContent.trim());
-      const start = node.textContent.search(/\S/);
-      const range = new Range();
-      range.setStart(node, start);
-      range.setEnd(node, start + 1);
-      return range.getBoundingClientRect().left;
-    };
-    const topic = document.querySelector(active ? ".md-header__topic:last-child" : ".md-header__topic:first-child");
-    return {
-      title: firstLetter(topic.querySelector(".md-ellipsis")),
-      heading: firstLetter(document.querySelector(".md-content__inner h1")),
-      paragraph: firstLetter(document.querySelector(".md-content__inner > p")),
-      visibleWidth: topic.getBoundingClientRect().width,
-    };
-  }, sticky);
-  assert.ok(rail.visibleWidth > 0 && Math.abs(rail.title - rail.heading) <= .5 && Math.abs(rail.title - rail.paragraph) <= .5,
-    `${label}: title must align to body text ${JSON.stringify(rail)}`);
-  return rail;
-}
-
 async function inspectTitleLayouts(page, engine) {
   const samples = [];
   const sample = async (name, sticky = false) => samples.push({ name, ...await inspectTitleRail(page, `${engine}/${name}`, sticky) });

@@ -23,6 +23,19 @@ The rc.18 implementation used the contrast between each button fill and the head
 
 Continue to measure current links in both sidebars. They share a tint with at least 1.2:1 contrast against the sidebar, plus bold text at 4.5:1 against the tint. Keep these links aligned with their siblings.
 
+### Short Wiki name on narrow screens
+
+The candidate pairs `overrides/partials/header.html` with `docs/assets/layout-width.css`. Carry both files together. To use a short name, set `mobile_title` under `[project.extra]` in `zensical.toml`. If the section exists, add only the setting.
+
+```toml
+[project.extra]
+mobile_title = "Standard"
+```
+
+Choose a name that readers recognise. Below `37.5em` (600 CSS pixels by default), the header shows the short name. At wider sizes, it shows the full Wiki name. Omit the setting to use the full name at every width.
+
+Check that assistive technology still receives the full name. Scroll down and check that the page title appears as usual.
+
 ### Reproducing a configured accent
 
 Carry the resting action fill into both menus and the Wiki’s secondary surfaces. Check the current page and outline, a governing question, table headings and the targeted source row. Keep the page background and link colours separate. If light text in dark mode needs a darker fill, derive one shared tone from the action colour. Check contrast after rounding the generated colours. Preserve explicit local overrides and verify them against the same limits.

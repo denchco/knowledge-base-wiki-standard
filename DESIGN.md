@@ -279,6 +279,8 @@ Use the resting header action fill for the current page, current outline entry, 
 
 Align the visible Wiki title and the scrolled page title with the first line of article text. When the sidebar collapses, the title starts at the smaller text inset. Keep the menu button with the other actions. Measure the text itself before and after scrolling, resizing and switching width. Changing logo proportions must leave the alignment intact.
 
+Below `37.5em` (600 CSS pixels by default), this Wiki shows **Standard** in the header. The optional `mobile_title` changes only the visible Wiki name. Keep the full name for assistive technology and the usual page title on scroll. Both names use the same colours and alignment.
+
 The candidate `DKBWS-DESIGN-002` contract is the default reference header for new Wikis after release. Existing Wikis adopt it through the [header migration](docs/reference/header-controls-migration.md).
 
 Search, Wide, the native appearance actions, and visible mobile menu/search actions share `headerControlHeight: 1.6rem` and `headerControlRadius: .4rem`. Icon-only controls remain square. Keep logos outside that control treatment. Preserve the renderer's hidden-label and responsive visibility rules; a centring rule must not force hidden labels to display.

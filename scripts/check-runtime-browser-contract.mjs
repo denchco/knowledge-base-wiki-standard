@@ -99,8 +99,16 @@ try {
   if (!bootstrap.control) {
     throw new Error(`Runtime width control did not initialize: ${JSON.stringify(bootstrap)}`);
   }
+  // Read the source setting independently so a missing rendered title cannot skip its test.
+  const mobileTitle = execFileSync("uv", ["run", "--no-sync", "python", "-I", "-B", "-c", `
+import tomllib
+with open("zensical.toml", "rb") as source:
+    title = tomllib.load(source)["project"].get("extra", {}).get("mobile_title")
+print(title if isinstance(title, str) else "")
+`], { encoding: "utf8" }).trim();
   const result = await runContract(page, {
     appearance,
+    mobileTitle,
     citationRoutes: citationAudit.routes,
     capture: async (name, bytes) => {
       const directory = path.join(root, "output", "verification", "runtime");

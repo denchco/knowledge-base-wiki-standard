@@ -273,6 +273,17 @@ function receiptFor(target, profile, results, options = {}) {
   };
 }
 
+test("the mobile title override retains the pinned renderer outside the site name", () => {
+  const header = "partials/header.html";
+  const readBody = (base) => readFileSync(path.join(ROOT, base, header), "utf8").replace(/^\{#-[\s\S]*?-#\}\r?\n/, "");
+  const native = readBody(".venv/lib/python3.12/site-packages/zensical_ui/templates");
+  const current = readBody("overrides");
+  const siteName = /<div class="md-header__topic">[\s\S]*?<\/div>/;
+  assert.match(native, siteName);
+  assert.match(current, siteName);
+  assert.equal(current.replace(siteName, ""), native.replace(siteName, ""));
+});
+
 test("canonical profiles resolve inheritance and align with the requirement catalogue", () => {
   const catalogue = loadRequirementCatalogue({ standardRoot: ROOT });
   const profileIds = listProfileIds({ standardRoot: ROOT });
@@ -750,6 +761,9 @@ test("subject-empty starter has an allowlisted, non-executable consumer boundary
   const licensingEntry = starter.entries.find((entry) => entry.target === "LICENSING.md");
   assert.equal(licensingEntry?.classification, "render-template");
   assert.equal(licensingEntry?.always, true);
+  const headerEntry = starter.entries.find((entry) => entry.target === "overrides/partials/header.html");
+  assert.equal(headerEntry?.classification, "render-template");
+  assert.ok(headerEntry.requirements.includes("DKBWS-DESIGN-002"));
   const navigationEntry = starter.entries.find((entry) => entry.target === "overrides/partials/nav-item.html");
   assert.equal(navigationEntry?.classification, "render-template");
   assert.ok(navigationEntry?.requirements.includes("DKBWS-HUMAN-001"));
@@ -780,7 +794,7 @@ test("subject-empty starter has an allowlisted, non-executable consumer boundary
       const templatePath = path.join(ROOT, entry.template);
       assert.equal(existsSync(templatePath), true, `missing starter template ${entry.template}`);
       const template = readFileSync(templatePath, "utf8");
-      if (entry.target === "overrides/partials/nav-item.html") {
+      if (["overrides/partials/header.html", "overrides/partials/nav-item.html"].includes(entry.target)) {
         assert.equal(template, readFileSync(path.join(ROOT, entry.target), "utf8"), "the native Jinja template must remain identical to the reference override");
       } else {
         assert.match(template, /\{\{[A-Z0-9_]+\}\}/, `${entry.template} needs an explicit placeholder`);

@@ -12,6 +12,86 @@ export function rgba(value) {
   return parts.length === 3 ? [...parts, 1] : parts;
 }
 
+// Measure the text itself. A padded or translated label can drift inside a correctly aligned box.
+export async function inspectTitleRail(page, label, sticky = false) {
+  await page.waitForFunction(active => {
+    const title = document.querySelector(".md-header__title");
+    const topic = title?.querySelector(active ? ".md-header__topic:last-child" : ".md-header__topic:first-child");
+    return topic && title.classList.contains("md-header__title--active") === active && getComputedStyle(topic).opacity === "1";
+  }, sticky);
+  const rail = await page.evaluate(active => {
+    const firstLetter = element => {
+      const node = [...element.childNodes].find(child => child.nodeType === Node.TEXT_NODE && child.textContent.trim());
+      const start = node.textContent.search(/\S/);
+      const range = new Range();
+      range.setStart(node, start);
+      range.setEnd(node, start + 1);
+      return range.getBoundingClientRect().left;
+    };
+    const topic = document.querySelector(active ? ".md-header__topic:last-child" : ".md-header__topic:first-child");
+    // The full title stays in the accessibility tree even when clipped to one pixel.
+    const visible = [...topic.querySelectorAll(".md-ellipsis")].filter(element => {
+      const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
+      return rect.width > 1 && rect.height > 1 && style.visibility === "visible" && style.opacity !== "0" && style.clipPath === "none";
+    });
+    if (visible.length !== 1) throw new Error(`Expected one visible title, found ${visible.length}`);
+    const [span] = visible;
+    return {
+      title: firstLetter(span),
+      text: span.textContent.trim(),
+      clipped: span.scrollWidth > span.clientWidth || span.getBoundingClientRect().right > topic.getBoundingClientRect().right + .5,
+      heading: firstLetter(document.querySelector(".md-content__inner h1")),
+      paragraph: firstLetter(document.querySelector(".md-content__inner > p")),
+      visibleWidth: topic.getBoundingClientRect().width,
+    };
+  }, sticky);
+  assert.ok(rail.visibleWidth > 0 && Math.abs(rail.title - rail.heading) <= .5 && Math.abs(rail.title - rail.paragraph) <= .5,
+    `${label}: title must align to body text ${JSON.stringify(rail)}`);
+  return rail;
+}
+
+// This journey uses only the two generic pages built by buildHeaderFixture.
+export async function inspectResponsiveTitles(page, { siteName, mobileTitle: configuredTitle }) {
+  const mobileTitle = typeof configuredTitle === "string" ? configuredTitle.trim() : "";
+  await page.getByRole("link", { name: "Read the architecture page", exact: true }).click();
+  await page.waitForURL("**/second/");
+  await page.locator(".md-content h1").filter({ hasText: "Architecture" }).waitFor();
+  await page.addStyleTag({ content: ".md-content { min-height: 200vh }" });
+  const topic = page.locator(".md-header__title .md-header__topic:first-child");
+  assert.ok((await page.title()).includes(siteName), "The document title retains the full site name");
+  assert.equal(await page.locator(".md-header .md-logo").getAttribute("aria-label"), siteName);
+  assert.equal(await topic.locator(".md-ellipsis").count(), mobileTitle ? 2 : 1);
+  if (mobileTitle) {
+    assert.equal(await topic.locator(".wiki-mobile-title").getAttribute("aria-hidden"), "true");
+  }
+  const samples = [];
+  const inspectSite = async (width, compact) => {
+    const rail = await inspectTitleRail(page, `site/${width}`);
+    assert.equal(rail.text, compact ? mobileTitle : siteName, `Wrong site title at ${width}px`);
+    if (compact) assert.ok(!rail.clipped, `Compact title clipped at ${width}px`);
+    const accessible = await topic.ariaSnapshot();
+    assert.ok(accessible.includes(siteName), `Full site name missing from accessibility tree at ${width}px`);
+    if (mobileTitle) assert.ok(!accessible.replace(siteName, "").includes(mobileTitle), "Do not announce the visual alias twice");
+    return rail;
+  };
+  for (const width of [320, 390, 599, 600, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    const site = await inspectSite(width, mobileTitle && width < 600);
+    if (mobileTitle && width === 320) {
+      const defect = await page.addStyleTag({ content: ".wiki-mobile-title { max-width: 1ch !important }" });
+      try { await assert.rejects(() => inspectSite(width, true), /Compact title clipped/); }
+      finally { await defect.evaluate(element => element.remove()); }
+    }
+    await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
+    const sticky = await inspectTitleRail(page, `sticky/${width}`, true);
+    assert.equal(sticky.text, "Architecture", "Scrolling must show the page title");
+    samples.push({ width, site, sticky });
+  }
+  await page.goto(new URL("/", page.url()).href, { waitUntil: "networkidle" });
+  return { samples, clippingRejected: Boolean(mobileTitle) };
+}
+
 export async function checkBrandTones(page, snapshot, accent, label) {
   assert.deepEqual(rgba(snapshot.header.background), rgba(accent), `${label}: retain exact configured header colour`);
   const surfaces = ["header-control-surface", "header-hover", "header-pressed"].map(key => snapshot.tokens[key]);
