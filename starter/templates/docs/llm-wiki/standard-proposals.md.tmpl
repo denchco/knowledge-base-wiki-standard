@@ -30,3 +30,11 @@ The tracked workflow distinguishes local verification, payload approval/submissi
 Release evidence requires the registry bytes at the exact full recorded revision, proof that it strictly descends from the release revision, a matching public release with the exact tag, `draft: false`, and `immutable: true`, and tag resolution to the recorded release revision. Never use `pre-registry-local-history`: workflow v1 reserves it for one exact existing UK Digital Health `DKBWS-LINK-002` Standard-registry entry, not consumer work.
 
 If the form, required label, marker search, provenance, exact digest, or remote result is missing, changed, duplicated, or ambiguous, stop with the durable local record. Never substitute an automated issue write or attachment upload.
+
+## Reconcile an existing submission
+
+Keep the exact public form from `prepare` in `standard-proposals/forms/<sha256>.yml` with the consumer record. A new draft must use the current form. A historical submission uses the approved bytes. For older records, retain or restore the exact form identified by the recorded digest. Never regenerate an approval for a submitted issue.
+
+Resolve an ambiguous or submitted issue by its single marker and exact payload. An empty, partial or conflicting search result cannot authorise another submission.
+
+When recording a decision, supply both `--decision-revision <full-sha>` and `--registry-revision <later-full-sha>`. The second commit must contain the published registry entry for that decision. Verify the origin, pin, issue, classification, decision and accepted requirements. The command records the exact ledger link in the evidence. A later release requires separate proof.

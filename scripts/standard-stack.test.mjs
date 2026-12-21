@@ -266,3 +266,22 @@ test("CLI exposes only resolve and read-only check and emits bounded machine fai
   assert.match(output, /Declared installed pin: same/);
   assert.match(output, /Local file integrity and conformance not checked/);
 });
+
+test("first release selection works before npm ci in a clean directory", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-clean-resolver-"));
+  try {
+    for (const name of ["standard-stack-cli.mjs", "standard-stack.mjs"]) {
+      fs.copyFileSync(new URL(name, import.meta.url), path.join(root, name));
+    }
+    const { pathToFileURL } = await import("node:url");
+    const { run } = await import(pathToFileURL(path.join(root, "standard-stack-cli.mjs")));
+    const { resolveStandardStack: cleanResolve } = await import(pathToFileURL(path.join(root, "standard-stack.mjs")));
+    let result;
+    assert.equal(await run(["resolve", "--json"], {
+      resolve: () => cleanResolve(fixture().options),
+      stdout: text => { result = JSON.parse(text); },
+    }), 0);
+    assert.equal(result.stack.revision, R);
+    assert.deepEqual(fs.readdirSync(root).sort(), ["standard-stack-cli.mjs", "standard-stack.mjs"]);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});

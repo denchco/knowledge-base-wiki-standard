@@ -4,6 +4,8 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  linkedSourceIds,
+  sourceRegisterRows,
   linkBareSourceIdentities,
   linkCitationGroups,
   sourceLinkIssues,
@@ -150,4 +152,17 @@ test("escaped source and footnote labels remain literal in lint and optional rew
   assert.deepEqual(sourceLinkIssues(markdown, { file: "docs/example.md", registeredIds, registeredUrls: new Set() }), []);
   assert.equal(linkBareSourceIdentities(markdown, "./sources.md"), markdown);
   assert.equal(linkCitationGroups(markdown, "./sources.md"), markdown);
+});
+
+test("only anchored source rows define graph nodes and other cells still require exact citations", () => {
+  const row = '| SRC-001 | <span id="src-001"></span>Source A | See [SRC-002](./sources.md#src-002) |';
+  const register = [row, '| SHA-256 | Digest |', '| Data | SRC-002 |', '| SRC-003 | <span id="src-004"></span>Mismatch |',
+    '```', '| SRC-005 | <span id="src-005"></span>Code |', '```'].join("\n");
+  assert.deepEqual([...sourceRegisterRows(register).values()], [{ id: "SRC-001", title: "Source A" }]);
+  assert.throws(() => sourceRegisterRows(row + "\n" + row), /Duplicate/);
+  const file = "docs/sources.md";
+  assert.deepEqual(sourceLinkIssues(row, { file, registeredIds }), []);
+  assert.match(sourceLinkIssues(row.replace("[SRC-002](./sources.md#src-002)", "SRC-002"), { file, registeredIds }).join("\n"), /LINK-002-BARE/);
+  const markdown = row + '\n`[SRC-001](./sources.md#src-001)`\n[SRC-003](./other.md#src-003)\nSHA-256';
+  assert.deepEqual([...linkedSourceIds(markdown, file, file)], ["SRC-002"]);
 });

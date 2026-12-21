@@ -2,6 +2,8 @@
 
 This candidate accepts implementation-led proposals and defect reports through issues. Unsolicited code pull requests are not yet open; maintainers will explicitly invite an implementation change after intake when appropriate.
 
+Use **Report a defect** for an ordinary reproducible fault. No implementation or proposal record is required. Report suspected vulnerabilities through the private security route.
+
 ## Propose a reusable change
 
 Use one tracked JSON record under `standard-proposals/` when a user-authored consumer implementation exposes a potentially reusable pattern or Standard defect. Preserve the originating project, full Git-compatible implementation commit, optional JJ change ID, and pinned Standard revision, then describe the problem and outcome, proposed reuse class, affected contract, dependencies and simpler fallback, implementation evidence, accessibility/browser results, verification fixture, disclosure/licensing state, and migration impact. A requirement ID may be `unknown` or `new-requirement` at intake; the maintainer assigns stable normative wording before acceptance.
@@ -36,3 +38,13 @@ Do not include secrets, personal or confidential data, or vulnerability details.
 A change is complete when it identifies affected requirements and profiles, updates canonical specification and agent context, adds or changes diagnostics and fixtures, records migration impact, updates the log/changelog, and passes `npm run verify` without rewriting canonical source.
 
 Generated files are never edited as substitutes for canonical inputs. Topic-specific preferences remain local unless their reuse class and fallback are demonstrated.
+
+## Pull request evidence
+
+Use the pull request template. Give the reader or maintainer need under Change. Under Evidence, set `Tested revision:` to the full PR head commit on one line. Start a separate line with `Checks:` and give the commands, results and limitations. Update both lines after each push. Quote only safe evidence.
+
+For specification, profile or schema changes, identify stable requirement IDs under Requirements. Describe applicability, verification and migration. Include a changelog entry and a changed fixture or test. If the outcome only permits a manual check, start a line under Verification with `Manual only:` and explain the reason and procedure. For tooling and governance changes, complete Migration even when local pins stay unchanged. Review dependency changes with the Dependency Review check.
+
+Verify uses the base revision of the review checker. Workflow, tooling, dependency, governance, manifest, publication and contract changes require sign-off. An authorised maintainer other than the PR author reviews the exact tested head on GitHub. When the sole maintainer opens their own PR, they may record approval as a separate PR comment containing only `Approve <full-head-SHA>`. A newer `Withdraw <full-head-SHA>` comment cancels that approval. The trusted checker lists maintainer account IDs. Update the list through review before granting another maintainer access.
+
+Rerun Verify after a comment, withdrawal or review. The job checks the live PR and reports technical results even when sign-off is pending. It fails until the current head has the required evidence. Dependabot changes confined to dependency files or pinned workflows use CI results for test evidence and still require a maintainer review. Only the owner can authorise a release or adoption.

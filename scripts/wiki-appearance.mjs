@@ -94,17 +94,24 @@ function checkPair(foreground, backgrounds, ratio, name) {
   }
 }
 
-function headerControls(seed, headerSurface) {
+function headerControls(seed, headerSurface, lightBackground) {
   // Preserve hue or a neutral seed. Reduce chroma as each state approaches
   // white and leave room at the top of the gamut for three distinct tones.
   const chromas = [Math.min(seed.c * 0.65, 0.12), Math.min(seed.c * 0.72, 0.13), Math.min(seed.c * 0.8, 0.14)];
-  const fillsAt = restLightness => chromas.map((c, state) => tone(seed, restLightness - 0.035 * state, c));
-  const restLightness = Math.min(0.955, Math.max(0.85, seed.l + 0.13));
+  const fillsAt = (restLightness, step = 0.035) => chromas.map((c, state) => tone(seed, restLightness - step * state, c));
+  let restLightness = Math.min(0.955, Math.max(0.85, seed.l + 0.13));
+  // The resting fill doubles as the light sidebar selection. Darken only
+  // enough to distinguish it from the page, checking the rounded result.
+  while (restLightness > 0.85 && contrastRatio(tone(seed, restLightness, chromas[0]), lightBackground) < 1.2) restLightness -= 0.001;
   let fills = fillsAt(restLightness);
-  if (fills.some(fill => contrastRatio(fill, headerSurface) < 1.1)) {
+  const tooClose = fill => contrastRatio(fill, headerSurface) < 1.1;
+  // Below L=.84 the shaded sequence can fall below the L=.72 floor.
+  // Keep the lighter rest and bring hover and press closer to it instead.
+  if (seed.l < 0.84 && fills.some(tooClose)) fills = fillsAt(restLightness, 0.015);
+  if (fills.some(tooClose)) {
     // On an already pale header, use three slightly darker tints. Checking the
     // rounded sRGB output keeps the surface distinguishable even for near-white.
-    const shade = Math.min(seed.l - 0.045, 0.93);
+    const shade = Math.min(seed.l - 0.045, restLightness);
     fills = chromas.map((c, state) => readableTone(seed, shade - 0.035 * state, [headerSurface], 1.1, -1, c));
   }
   const [headerControlSurface, headerHover, headerPressed] = fills;
@@ -121,7 +128,6 @@ export function deriveAppearance(value) {
   const config = validateAppearanceConfig(value);
   const seed = toOklch(config.accent);
   const neutral = Math.min(seed.c, 0.012);
-  const pale = tone(seed, 0.96, Math.min(seed.c, 0.025));
   const darkInk = tone(seed, 0.20, neutral);
   const lightInk = tone(seed, 0.98, Math.min(seed.c, 0.006));
   const brandText = contrastRatio(darkInk, config.accent) >= contrastRatio(lightInk, config.accent) ? darkInk : lightInk;
@@ -130,46 +136,52 @@ export function deriveAppearance(value) {
     : (contrastRatio("#000000", config.accent) >= contrastRatio("#ffffff", config.accent) ? "#000000" : "#ffffff");
   const lightBackground = tone(seed, 0.985, Math.min(seed.c, 0.006));
   const lightSurface = "#ffffff";
-  const lightAccents = [0.46, 0.42, 0.38, 0.49].map(l => readableTone(seed, l, [lightBackground, lightSurface, pale], 4.5, -1));
-  const questionBackground = lightAccents.every(ink => contrastRatio(ink, config.accent) >= 4.5)
-    ? config.accent : pale;
-  const lightSurfaces = [lightBackground, lightSurface, questionBackground];
+  const controls = headerControls(seed, config.accent, lightBackground);
+  const lightTint = controls.headerControlSurface;
+  const lightSurfaces = [lightBackground, lightSurface, lightTint];
+  // If the shared fill needs darker inks, move the other link states with
+  // the visited colour so they do not all converge on the contrast limit.
+  const visited = readableTone(seed, 0.49, lightSurfaces, 4.5, -1);
+  const shift = Math.min(0, toOklch(visited).l - 0.48);
+  const lightAccents = [0.46, 0.42, 0.38].map(l => readableTone(seed, l + shift, lightSurfaces, 4.5, -1));
   const light = {
     brandAccent: config.accent, brandText: brandInk,
-    primary: lightAccents[0], accent: lightAccents[0], accentDark: lightAccents[1], accentDarker: lightAccents[2], accentVisited: lightAccents[3],
-    accentLight: readableTone(seed, 0.56, lightSurfaces, 3, -1), accentLightest: questionBackground,
+    primary: lightAccents[0], accent: lightAccents[0], accentDark: lightAccents[1], accentDarker: lightAccents[2], accentVisited: visited,
+    accentLight: readableTone(seed, 0.56, lightSurfaces, 3, -1), accentLightest: lightTint,
     accentContrast: "#ffffff", background: lightBackground, surface: lightSurface,
     text: readableTone(seed, 0.25, lightSurfaces, 4.5, -1, neutral), muted: readableTone(seed, 0.45, lightSurfaces, 4.5, -1, neutral),
     border: readableTone(seed, 0.61, lightSurfaces, 3, -1, neutral),
     focus: lightAccents[1], focusContrast: "#ffffff",
     headerBackground: config.accent, headerText: brandInk,
-    selectedBackground: readableTone(seed, 0.92, [lightBackground, lightSurface], 1.2, -1, Math.min(seed.c, 0.035)),
+    selectedBackground: lightTint,
     selectedText: lightAccents[1],
-    questionBackground, questionText: lightAccents[0], questionBorder: lightAccents[0],
-    tableHeader: questionBackground,
+    questionBackground: lightTint, questionText: lightAccents[0], questionBorder: lightAccents[0],
+    tableHeader: lightTint,
   };
   light.tableText = light.text;
   const darkBackground = tone(seed, 0.18, neutral);
   const darkSurface = tone(seed, 0.23, neutral);
-  const darkQuestion = tone(seed, 0.29, Math.min(seed.c, 0.025));
-  const darkSurfaces = [darkBackground, darkSurface, darkQuestion];
+  // A configured header keeps its light actions on slate. Re-tone that
+  // fill once for all secondary surfaces that carry light reader text.
+  const action = toOklch(lightTint);
+  const darkTint = readableTone(action, 0.35, [darkBackground, darkSurface], 1.2, 1, Math.min(action.c, 0.035));
+  const darkSurfaces = [darkBackground, darkSurface, darkTint];
   const darkAccents = [0.80, 0.86, 0.92, 0.84].map(l => readableTone(seed, l, darkSurfaces, 4.5, 1));
   const dark = {
     brandAccent: config.accent, brandText: brandInk,
     primary: darkAccents[2], accent: darkAccents[0], accentDark: darkAccents[1], accentDarker: darkAccents[2], accentVisited: darkAccents[3],
-    accentLight: readableTone(seed, 0.72, darkSurfaces, 3, 1), accentLightest: darkQuestion,
+    accentLight: readableTone(seed, 0.72, darkSurfaces, 3, 1), accentLightest: darkTint,
     accentContrast: darkBackground, background: darkBackground, surface: darkSurface,
     text: readableTone(seed, 0.94, darkSurfaces, 4.5, 1, neutral), muted: readableTone(seed, 0.78, darkSurfaces, 4.5, 1, neutral),
     border: readableTone(seed, 0.62, darkSurfaces, 3, 1, neutral),
     focus: darkAccents[1], focusContrast: darkBackground,
     headerBackground: config.accent, headerText: brandInk,
-    selectedBackground: readableTone(seed, 0.35, [darkBackground, darkSurface], 1.2, 1, Math.min(seed.c, 0.035)),
+    selectedBackground: darkTint,
     selectedText: darkAccents[1],
-    questionBackground: darkQuestion, questionText: darkAccents[0], questionBorder: darkAccents[0],
-    tableHeader: darkQuestion,
+    questionBackground: darkTint, questionText: darkAccents[0], questionBorder: darkAccents[0],
+    tableHeader: darkTint,
   };
   dark.tableText = dark.text;
-  const controls = headerControls(seed, config.accent);
   for (const [name, palette] of Object.entries({ light, dark })) {
     Object.assign(palette, controls);
     palette.accentTransparent = alpha(palette.accent, 10);
@@ -193,7 +205,11 @@ function kebab(value) { return value.replace(/[A-Z]/g, letter => `-${letter.toLo
 function canonicalDerived(derived) { return deriveAppearance(derived?.config); }
 export function renderAppearanceCss(derived) {
   const { light, dark } = canonicalDerived(derived);
-  const declarations = palette => Object.entries(palette).map(([key, value]) => `  --${kebab(key)}: ${value};`).join("\n");
+  const declarations = palette => Object.entries(palette)
+    // The shared theme aliases these roles so local overrides still work.
+    .filter(([key]) => !["selectedBackground", "questionBackground", "tableHeader"].includes(key)
+      && !(key === "accentLightest" && palette === light))
+    .map(([key, value]) => `  --${kebab(key)}: ${value};`).join("\n");
   return `/* Generated by wiki-appearance.mjs. Configure config/wiki-appearance.json; do not edit. */
 :root,
 body[data-md-color-primary],

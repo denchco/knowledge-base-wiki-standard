@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — review corrections
+
+- Check every claim in the evidence table, including indented rows. Link the fictional reading room example to both notices in the reader guide and its Markdown copy.
+- Under `DKBWS-DESIGN-002`, allow a short Wiki name below `37.5em` through `mobile_title` in `[project.extra]`. Keep the full name by default and for assistive technology. Preserve the page title on scroll.
+- Under `DKBWS-DESIGN-002`, align the title to article text independently of logo width. Use the resting action colour for current menu items and secondary Wiki highlights. Migrate the width styles, theme, colour generator, graph palette and browser tests together. Retain explicit local choices.
+- Bind `DKBWS-VERIFY-002` results to the manifest and current evidence bytes. Reject expired waivers and unsupported exemptions. Regenerate receipts after evidence changes. The `DKBWS-DESIGN-002` catalogue lists all eight existing proofs.
+- Preserve original OKF bytes, nested concepts and large integers under `DKBWS-OKF-002`. Use the raw field for exact reconstruction. A derived JSON integer outside the safe range now appears as decimal text.
+- Update the shared Skill, make first selection work before dependency installation and check changes to both sides of a rename. Review new starter mappings against the chosen profile. Run the independent correction, migration and recovery exercise before qualifying a release.
+- Check each evidence assessment against its claim and source rows under `DKBWS-EVID-002`. Review changed rows before updating their digests. Publish Markdown discovery locally and check live targets. Use registered graph sources, keyboard selection and the active page palette.
+- For `DKBWS-UPDATE-002`, retain approved form bytes. Verify the decision against a separate later registry revision with `--registry-revision`. Reconcile ambiguous submissions by marker. Recheck historical forms before migration. Keep issue, decision, release and adoption separate.
+- Require change-specific PR evidence and sign-off for high-impact changes. Provide a separate defect form. Keep the tested commit and approvals current. Plugin version 0.1.0-rc.6 has a separate build digest. Review the hook before trusting a new build.
+
 ## v0.1.0-rc.21 — 2026-12-10
 
 Immutable rc.21 includes the security toolchain update from PR #81 and the renderer update from PR #82. [SRC-126](docs/sources.md#src-126)
@@ -56,41 +68,55 @@ Immutable `v0.1.0-rc.18` contains the shared header, navigation and governing-qu
 - Add the existing-Wiki update prompt, component review recipe and rc.14 to rc.15 regression test under `DKBWS-UPDATE-001` and `DKBWS-RELEASE-001`. The review preserves local content and checks file preconditions before an authorised implementation. Carry the helper and recipe together when adopting these review tools.
 - Owner-approved PR #64 is published at `c1ee078cefaf035bab0ed33ca1683bfdd06b42c3` after exact-merge Verify and immutable asset readback. Documentation adoption is authorised. [SRC-104](docs/sources.md#src-104)
 
-## Unreleased — Zensical reference renderer
+## v0.1.0-rc.15 — 2026-11-17
+
+### Zensical reference renderer
 
 - Select Zensical `0.1.1` and Zensical UI `0.0.42` under `DKBWS-RENDER-001`. Check the native UI bundle and refresh the status-free navigation override. The upstream locale selector handles language alternates without a local bundle rewrite. [SRC-095](docs/sources.md#src-095)
 - For an authorised migration, carry the frozen lock, runtime check and navigation override together. Rebuild and run complete profile verification.
 
-## Unreleased — Graphify reference update
+### Graphify reference update
 
 - Select exact Graphify `0.9.106` under `DKBWS-GRAPH-001` and `DKBWS-SEC-001`. Preserve the input guard and support graph reconciliation after source deletion. [SRC-096](docs/sources.md#src-096)
 - To migrate an authorised target, carry the Python pin, frozen lock, guarded indexing adapter and checks together. Rebuild the graph and run complete verification.
 
-## Unreleased — DOMPurify patch
+## v0.1.0-rc.14 — 2026-11-16
+
+### DOMPurify patch
 
 - Select exact DOMPurify `3.4.18` for the Mermaid runtime under `DKBWS-SEC-001` and `DKBWS-RUNTIME-001`. Keep Mermaid `11.17.2` and KaTeX `0.18.2`. [SRC-094](docs/sources.md#src-094)
 - To migrate an authorised target, carry the direct pin, frozen lock, runtime guards and version rejection fixtures together. Rebuild the runtime and run complete verification.
 
-## Unreleased — reference toolchain update
+## v0.1.0-rc.13 — 2026-11-16
+
+### reference toolchain update
 
 - Select exact Node.js `24.22.3` with bundled npm `11.19.1`, CPython `3.12.16` and uv `0.13.8` for the Standard reference under `DKBWS-SEC-001`, `DKBWS-VERIFY-001` and `DKBWS-RELEASE-001`. Set the resolver floor to `>=0.13.8`. Retain the exact renderer and browser selections. [SRC-093](docs/sources.md#src-093)
 - To migrate an authorised target, carry the exact version files, package engine and installer declarations, and version checks together. Reinstall from both frozen locks and run complete verification, including the security audits and browser checks, before publication.
 
-## Unreleased — reader journey candidate
+## v0.1.0-rc.12 — 2026-11-16
+
+- Extend the reader journey review to the route from the entry page in [PR #61](https://github.com/denchco/knowledge-base-wiki-standard/pull/61).
+
+## v0.1.0-rc.11 — 2026-11-15
+
+### shared header
+
+This entry records the original proposal. The later [header contrast and current navigation revision](#header-contrast-and-current-navigation) replaces its fixed hover pair with accent-derived states.
+
+- Propose reusable `DKBWS-DESIGN-002` for Standard Production: `1.6rem` controls, `.4rem` rounding, square icon actions, unframed logos, opaque semantic states, fixed light/dark brown hover and actual SVG centring. Preserve branding, native visibility, keyboard operation, search, saved width and appearance choices.
+- Adapt the exact five-file final consumer tree with sanitised provenance and retained private intake. Update shared appearance/keyboard adapters, the new-Wiki starter and design guidance together. Add both-engine browser and negative fixtures plus explicit complete-proof accounting under `DKBWS-VERIFY-001` and `DKBWS-VERIFY-002`.
+- Migration: carry the complete adapter, fixture, browser, CI and receipt closure from an accepted containing immutable release, then run the target's complete contract. This draft establishes no acceptance, release or consumer adoption. Separate private rollout plans retain repository/protection prerequisites and existing pins. See the [promotion record](docs/project/header-controls-review.md) and [migration guide](docs/reference/header-controls-migration.md). [SRC-091](docs/sources.md#src-091), [SRC-092](docs/sources.md#src-092)
+
+## v0.1.0-rc.10 — 2026-11-15
+
+### reader journey
 
 - Add advisory reader-journey guidance illustrating the existing `DKBWS-PROMPT-001` writing/discovery policy: a short answer, progressive explanation, worked application and exact reference. Link it from authoring guidance and the prompt without adding normative requirements, parity rules or a conformance gate.
 - Add a subject-neutral guide, manual review record and opt-in migration. Preserve canonical questions, source meaning, uncertainty, target-owned policy files and subject-empty behaviour. Existing structural checks do not prove comprehension or a readability score.
 - Record the verified private consumer origin without copying its corpus or implying public source access. Proposed reusable classification, acceptance, release and adoption remain separate. No consumer pin, dependency or released snapshot changes.
 
 All notable standard changes are recorded here. The candidate follows Semantic Versioning; [candidate governance](GOVERNANCE.md) defines compatibility and migration before `1.0.0`.
-
-## Unreleased — shared header candidate
-
-This entry records the original proposal. The later [header contrast and current navigation revision](#unreleased--header-contrast-and-current-navigation) replaces its fixed hover pair with accent-derived states.
-
-- Propose reusable `DKBWS-DESIGN-002` for Standard Production: `1.6rem` controls, `.4rem` rounding, square icon actions, unframed logos, opaque semantic states, fixed light/dark brown hover and actual SVG centring. Preserve branding, native visibility, keyboard operation, search, saved width and appearance choices.
-- Adapt the exact five-file final consumer tree with sanitised provenance and retained private intake. Update shared appearance/keyboard adapters, the new-Wiki starter and design guidance together. Add both-engine browser and negative fixtures plus explicit complete-proof accounting under `DKBWS-VERIFY-001` and `DKBWS-VERIFY-002`.
-- Migration: carry the complete adapter, fixture, browser, CI and receipt closure from an accepted containing immutable release, then run the target's complete contract. This draft establishes no acceptance, release or consumer adoption. Separate private rollout plans retain repository/protection prerequisites and existing pins. See the [promotion record](docs/project/header-controls-review.md) and [migration guide](docs/reference/header-controls-migration.md). [SRC-091](docs/sources.md#src-091), [SRC-092](docs/sources.md#src-092)
 
 ## v0.1.0-rc.9 — 2026-10-28
 

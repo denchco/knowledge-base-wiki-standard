@@ -35,7 +35,8 @@ for (const [token, value] of [
   ["primary", "#003f69"],
   ["accent", "#004d80"],
   ["accentDark", "#003f69"],
-  ["accentLightest", "#d9e7f0"],
+  ["headerControlSurface", "#e2ebf0"],
+  ["darkHeaderControlSurface", "#253640"],
 ]) {
   requireIn(design, `${token}: "${value}"`, `DESIGN.md must pin DenchCo ${token} to ${value}`);
 }
@@ -114,7 +115,8 @@ if (governingQuestionMarkupIssues(mismatchedGoverningQuestionFixture).length ===
 
 for (const token of [
   "--primary: #003f69", "--accent: #004d80", "--accent-dark: #003f69",
-  "--accent-darker:", "--accent-visited:", "--accent-light:", "--accent-lightest: #d9e7f0",
+  "--accent-darker:", "--accent-visited:", "--accent-light:", "--accent-lightest: var(--header-control-surface)",
+  "--selected-background: var(--accent-lightest)", "--question-background: var(--accent-lightest)", "--table-header: var(--accent-lightest)",
   "--accent-transparent:", "--accent-transparent-strong:", "--accent-contrast:",
   "--conditional:", "--success:", "--warning:", "--component-radius:",
   "--component-radius-small:", "--component-radius-large:", "--diagram-node-radius:",
@@ -265,8 +267,10 @@ for (const phrase of ["nav_item.title", "nav_item.children", "md-nav__toggle", '
   requireIn(navigationTemplate, phrase, `navigation override must preserve native titles and section accessibility: ${phrase}`);
 }
 requireIn(layout, "--layout-width-control-content-rail-offset: 2rem", "Wide control must use the body-rail offset");
-requireIn(layout, "--header-title-content-rail-offset: 8.162rem", "header title must use the body-rail offset");
-requireIn(layout, "margin-inline-start: var(--header-title-content-rail-offset)", "header title must consume its rail token");
+requireIn(design, 'headerTitleContentRailOffset: "12.5rem"', "design must declare the primary rail offset");
+requireIn(layout, "--header-title-content-rail-offset: 12.5rem", "header title must follow the primary rail");
+requireIn(layout, "grid-template-columns: var(--header-title-content-rail-offset) minmax(0, 1fr)", "the title column must be independent of logo width");
+requireIn(layout, ".md-sidebar--primary:not([hidden])", "only a visible primary sidebar may reserve the desktop rail");
 requireIn(layout, "margin-inline: var(--layout-width-control-inline-start) var(--layout-width-control-content-rail-offset)", "Wide control must align to the content rail");
 requireIn(layout, ".md-header__title .md-header__topic", "the visible header topic must be governed");
 requireIn(layout, "transform: none !important", "the visible header topic must stay on the body rail");
@@ -341,13 +345,22 @@ console.log("DenchCo accent, shape, rail, Mermaid, graph-frame, and local-runtim
 
 function checkAppearanceContract() {
   const colors = parse(design.split("---")[1]).colors;
+  for (const [rest, roles] of [
+    [colors.headerControlSurface, ["accentLightest", "selectedBackground", "tableHeader"]],
+    [colors.darkHeaderControlSurface, ["darkAccentLightest", "darkSelectedBackground"]],
+  ]) {
+    requireIn(theme, `--header-control-surface: ${rest}`, "Reference actions must use their DESIGN.md fill");
+    requireIn(publisher, `hover: "${rest}"`, "Standalone graph highlights must match the reference action fill");
+    for (const role of roles) if (colors[role] !== rest) errors.push(`${role} must match the resting header action`);
+  }
   const dark = Object.fromEntries(Object.entries(colors)
     .filter(([key]) => /^dark[A-Z]/.test(key))
     .map(([key, value]) => [key[4].toLowerCase() + key.slice(5), value]));
   const darkBlock = selectorBlock(theme, 'body[data-md-color-scheme="slate"]');
   for (const [key, value] of Object.entries(dark)) {
     const css = key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
-    const sharedAlias = { headerSurface: "surface", headerText: "text", headerControlText: "text", headerHoverText: "text", headerPressedText: "text" }[key];
+    const sharedAlias = { headerSurface: "surface", headerText: "text", headerControlText: "text", headerHoverText: "text", headerPressedText: "text",
+      accentLightest: "header-control-surface", selectedBackground: "accent-lightest" }[key];
     if (sharedAlias) {
       requireIn(theme, `--${css}: var(--${sharedAlias})`, `Shared header alias ${key} must preserve the active palette`);
       const designRole = sharedAlias.replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());

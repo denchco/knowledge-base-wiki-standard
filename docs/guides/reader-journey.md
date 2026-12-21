@@ -9,7 +9,7 @@ status: draft
 
 Start with what the reader needs to understand or decide. Give a short answer to an agreed question, then make the detail available in stages. A well-linked source register cannot replace that explanation.
 
-This proposed reusable advisory pattern illustrates the existing [writing policy](../spec/writing-style.md#reader-journey-guidance) under `DKBWS-PROMPT-001`. It preserves exact questions, evidence status and material qualifications. It adds no normative requirement, mandatory menu, semantic gate or automated readability score. [SRC-090](../sources.md#src-090)
+The advisory pattern released in rc.10 illustrates the existing [writing policy](../spec/writing-style.md#reader-journey-guidance) under `DKBWS-PROMPT-001`. It preserves exact questions, evidence status and material qualifications. It adds no normative requirement, mandatory menu, semantic gate or automated readability score. [SRC-128](../sources.md#src-128)
 
 ## Establish the reader and question
 
@@ -67,3 +67,30 @@ For an entry-page or structure review, consider following one complete route fro
 8. Does a subject-empty path avoid invented subject content?
 
 Builds, links, source checks and policy-propagation fixtures remain necessary. They do not answer these semantic questions or prove comprehension. Record manual conclusions separately from automated results. The [candidate review](../project/reader-journey-review.md) and [migration guide](../reference/reader-journey-migration.md) explain the origin and adoption boundary.
+
+## Check a corrected claim
+
+**The reading room opens at 10:00 on Saturday. Its closing time is unknown.**
+
+In this fictional example, a visitor has seen two opening times. Which one should they use?
+
+| Time | Evidence | What to tell the visitor |
+|---|---|---|
+| 10:00 | [Correction](reading-room/correction.md) | Use this time. The correction replaces the earlier opening time for the same room and day. |
+| 09:00 | [First notice](reading-room/first-notice.md) | Keep this time in the history. It explains why the visitor saw a different answer. |
+
+Neither notice gives a closing time. If you cannot tell which room the correction covers, flag the conflict. Confirm the room before changing the answer.
+
+### Try it with an AI assistant
+
+Open the [Wiki’s Markdown index](../llms.txt). Find **Reading room example** and give the linked guide to your assistant. Ask it to follow the two notice links.
+
+> I saw a notice saying the reading room opens at 09:00 on Saturday. When can I visit? Which notice changed the answer, and what do we still need to find out?
+
+Check that the answer links 10:00 to the correction and 09:00 to the first notice. It should say that the closing time is unknown. An answer that gives a closing time adds a fact neither notice supports.
+
+### Check the links after an update
+
+Open the [2D graph](../graph/two-dimensional.md) or the [3D graph](../graph/three-dimensional.md). Trace the links from this guide to both notices. The links show where to look. The wording of the correction tells you which time applies.
+
+When you export a similar example from your own Wiki, keep both notices. Reopen the exported Markdown and check that each link still reaches its original text.

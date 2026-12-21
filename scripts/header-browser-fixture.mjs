@@ -5,7 +5,13 @@ import { checkZensicalRuntime } from "./check-zensical-runtime.mjs";
 
 // Fresh generic content keeps browser evidence independent of any consumer's
 // subject, private source files, hostname or deployment configuration.
-export function buildHeaderFixture({ root, output, name, config = null }) {
+export const referenceSiteName = "Wiki header reference";
+export const compactTitleFixture = {
+  siteName: "Northern District Reference Library and Research Handbook",
+  mobileTitle: " Atlas ",
+};
+
+export function buildHeaderFixture({ root, output, name, config = null, siteName = referenceSiteName, mobileTitle }) {
   const directory = path.join(output, name);
   fs.rmSync(directory, { recursive: true, force: true });
   const docs = path.join(directory, "docs"), assets = path.join(docs, "assets");
@@ -17,8 +23,9 @@ export function buildHeaderFixture({ root, output, name, config = null }) {
   fs.writeFileSync(path.join(docs, "index.md"), '# Wiki header reference\n\nThis generic page verifies the shared header controls. [Read the architecture page](second.md).\n\n## Reader choices\n\nSearch, page width and appearance remain available through their native controls.\n\n## Saved settings\n\nA reader can return to a saved choice.\n');
   fs.writeFileSync(path.join(docs, "second.md"), '# Architecture\n\nThis independent page tests navigation and saved reader choices. [Return to the reference](index.md).\n\n## Layout settings\n\nChoose the page width.\n');
   fs.cpSync(path.join(root, "overrides"), path.join(directory, "overrides"), { recursive: true });
-  const toml = `[project]\nsite_name = "Wiki header reference"\nsite_url = "http://127.0.0.1/"\ndocs_dir = "docs"\nsite_dir = "site"\nextra_css = ["assets/content.css", "assets/layout-width.css", "assets/theme.css"]\nextra_javascript = ["assets/wiki.js", "assets/layout-width.js"]\nnav = [{"Pages" = [{"Reference" = "index.md"}, {"Architecture" = "second.md"}]}]\n\n[project.theme]\ncustom_dir = "overrides"\nfont = false\nlogo = "assets/logo.svg"\nfavicon = "assets/logo.svg"\nfeatures = ["navigation.instant"]\n\n[[project.theme.palette]]\nscheme = "default"\nprimary = "custom"\naccent = "custom"\ntoggle.icon = "lucide/moon"\ntoggle.name = "Switch to dark mode"\n\n[[project.theme.palette]]\nscheme = "slate"\nprimary = "custom"\naccent = "custom"\ntoggle.icon = "lucide/sun"\ntoggle.name = "Switch to light mode"\n`;
-  fs.writeFileSync(path.join(directory, "zensical.toml"), toml);
+  const toml = `[project]\nsite_name = ${JSON.stringify(siteName)}\nsite_url = "http://127.0.0.1/"\ndocs_dir = "docs"\nsite_dir = "site"\nextra_css = ["assets/content.css", "assets/layout-width.css", "assets/theme.css"]\nextra_javascript = ["assets/wiki.js", "assets/layout-width.js"]\nnav = [{"Pages" = [{"Reference" = "index.md"}, {"Architecture" = "second.md"}]}]\n\n[project.theme]\ncustom_dir = "overrides"\nfont = false\nlogo = "assets/logo.svg"\nfavicon = "assets/logo.svg"\nfeatures = ["navigation.instant"]\n\n[[project.theme.palette]]\nscheme = "default"\nprimary = "custom"\naccent = "custom"\ntoggle.icon = "lucide/moon"\ntoggle.name = "Switch to dark mode"\n\n[[project.theme.palette]]\nscheme = "slate"\nprimary = "custom"\naccent = "custom"\ntoggle.icon = "lucide/sun"\ntoggle.name = "Switch to light mode"\n`;
+  const extra = mobileTitle === undefined ? "" : `\n[project.extra]\nmobile_title = ${JSON.stringify(mobileTitle)}\n`;
+  fs.writeFileSync(path.join(directory, "zensical.toml"), toml + extra);
   if (config) {
     fs.mkdirSync(path.join(directory, "config"), { recursive: true });
     fs.writeFileSync(path.join(directory, "config/wiki-appearance.json"), `${JSON.stringify(config, null, 2)}\n`);

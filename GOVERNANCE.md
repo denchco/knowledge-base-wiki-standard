@@ -37,3 +37,7 @@ For a first build, `DKBWS-PROMPT-001` selects the latest published, non-draft re
 Under `DKBWS-UPDATE-001`, `npm run standard:stack -- check <wiki>` is a read-only availability and identity check. A newer release never changes an existing Wiki's pin, locks, configuration or content. Migration requires explicit authority, a compatible reviewed patch, preserved unknown fields and deviations, and complete verification. Install the selected release's dependencies from frozen locks.
 
 Under `DKBWS-RELEASE-001`, qualification records its date, exact release and CI evidence. It does not promise continued vulnerability clearance. Current required audits and verification still apply. An explicit historical or development revision may support an offline plan; without verified release evidence, it is not a default production stack.
+
+## Review authority
+
+Apply the [pull request evidence policy](CONTRIBUTING.md#pull-request-evidence) before merging. Verify binds the review to the exact tested head. When another maintainer is available, obtain their independent approval. Solo approval requires a separate owner comment on the tested revision. Keep implementation, release evidence and consumer adoption in separate reviews.

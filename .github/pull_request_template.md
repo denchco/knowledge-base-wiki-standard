@@ -1,11 +1,24 @@
 ## Change
 
-<!-- Give the PR a title that names the reusable behaviour. Describe the reader or maintainer need, the affected requirement, and what each Wiki can configure. -->
+<!-- Describe the reader or maintainer need, reusable behaviour and local choices. -->
 
 ## Evidence
 
-<!-- Identify the revision tested and the checks that passed. Use the originating Wiki as an example. For colour changes, name the configured input and compare the result on materially different palettes in light and dark appearances. Report the rendered states and relevant contrast measurements. -->
+Tested revision: <!-- exact 40-character PR head SHA -->
+Checks: <!-- commands, results, limits and any failed or unrun checks -->
+
+<!-- For appearance changes include the configured accent, materially different palettes, light and dark results, and measured contrast. -->
+
+## Requirements
+
+<!-- For changes to the specification, profiles or schemas, give the stable requirement IDs, applicability and normative wording. -->
+
+## Verification
+
+<!-- Identify the changed fixtures and expected failures. For manual requirements, start a line with "Manual only: " and explain why and how to check. -->
 
 ## Migration
 
-<!-- For an existing Wiki, describe what to update together, what local choices to preserve, and how to verify the result. -->
+<!-- Identify what changes together, what stays local, any compatibility impact and how to verify or reverse the migration. -->
+
+<!-- High-impact changes require an independent maintainer review or exact owner sign-off as described in CONTRIBUTING.md. -->

@@ -17,7 +17,7 @@ status: draft
 4. Run `prepare <id>` to produce a sanitised preview, then `show <id>` to inspect the exact repository, title, body, labels, marker, form revision, and payload digest.
 5. Record explicit approval bound to that exact digest and form revision. Any payload or form change makes the approval stale.
 6. Run `open <id>` only when requested. It checks the governed form, required labels, marker duplicates, and immutable payload before opening the browser. It does not submit or upload anything; the user performs the final Submit action.
-7. Record the observed issue URL only after an unambiguous marker match. If submission outcome is unclear, preserve the ambiguous state and search by marker before retrying.
+7. Record the observed issue URL only after an unambiguous marker match. If submission outcome is unclear, preserve the ambiguous state and reconcile the original issue by marker. Do not submit again.
 
 Describe the reusable behaviour in the title and intended outcome of the proposal or invited pull request. Keep the originating Wiki's settings in the evidence. For an appearance change, identify the configurable colour or token. Use the originating palette and a contrasting palette to show that the rule works in light and dark appearances. Record the measured results and any limits on reuse.
 
@@ -50,3 +50,11 @@ The schemas and executable checker reject impossible records even when they were
 ## Command safety
 
 `check`, `show`, release/registry verification, and registry comparison are read-only. `new`, `prepare`, and `record` write only local tracked or generated proposal state. `open` performs GET-only remote checks and opens a browser. No command creates or edits a GitHub issue, publishes a release, changes a Standard decision, updates a consumer pin, or uploads attachments automatically.
+
+## Reconcile an existing submission
+
+Keep the exact public form from `prepare` in `standard-proposals/forms/<sha256>.yml` with the consumer record. A new draft must use the current form. A historical submission uses the approved bytes. For older records, retain or restore the exact form identified by the recorded digest. Never regenerate an approval for a submitted issue.
+
+Resolve an ambiguous or submitted issue by its single marker and exact payload. An empty, partial or conflicting search result cannot authorise another submission.
+
+When recording a decision, supply both `--decision-revision <full-sha>` and `--registry-revision <later-full-sha>`. The second commit must contain the published registry entry for that decision. Verify the origin, pin, issue, classification, decision and accepted requirements. The command records the exact ledger link in the evidence. A later release requires separate proof.

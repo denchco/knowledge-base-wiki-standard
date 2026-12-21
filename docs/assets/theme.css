@@ -9,7 +9,10 @@ body[data-md-color-accent] {
   --accent-darker: #003452;
   --accent-visited: #00436f;
   --accent-light: #4d83a7;
-  --accent-lightest: #d9e7f0;
+  /* One resting fill for header actions and secondary reader surfaces. */
+  --accent-lightest: var(--header-control-surface);
+  --question-background: var(--accent-lightest);
+  --table-header: var(--accent-lightest);
   --accent-transparent: rgb(0 77 128 / 10%);
   --accent-transparent-strong: rgb(0 77 128 / 16%);
   --accent-contrast: #ffffff;
@@ -23,9 +26,9 @@ body[data-md-color-accent] {
   --focus-contrast: #ffffff;
   --header-surface: var(--surface);
   --header-text: var(--text);
-  --selected-background: #d9e7f0;
+  --selected-background: var(--accent-lightest);
   --selected-text: var(--accent-dark);
-  --header-control-surface: #e8f1f6;
+  --header-control-surface: #e2ebf0;
   --header-control-text: var(--text);
   --header-hover: #d9e7f0;
   --header-hover-text: var(--text);
@@ -218,6 +221,7 @@ body[data-md-color-accent] {
 }
 
 .md-typeset blockquote.governing-question {
+  background-color: var(--question-background);
   border-inline-start-color: var(--accent);
   padding: var(--governing-question-inset);
 }
@@ -529,7 +533,6 @@ body[data-md-color-scheme="slate"] {
   --accent-darker: #d0e8ff;
   --accent-visited: #9ed0ff;
   --accent-light: #6aabe4;
-  --accent-lightest: #212d37;
   --accent-transparent: rgb(131 196 255 / 10%);
   --accent-transparent-strong: rgb(131 196 255 / 16%);
   --accent-contrast: #111a1e;
@@ -543,7 +546,6 @@ body[data-md-color-scheme="slate"] {
   --header-control-surface: #253640;
   --header-hover: #304451;
   --header-pressed: #3a5060;
-  --selected-background: #344854;
   --selected-text: var(--accent-dark);
   --conditional: #edbc74;
   --success: #90d7aa;

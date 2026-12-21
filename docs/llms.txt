@@ -21,6 +21,7 @@ For a new independent Wiki, the normative repository URL is the bootstrap invoca
 
 ## Workflows and verification
 
+- [Reading room example](guides/reader-journey/index.md) shows how a fictional correction changes an answer and preserves uncertainty.
 - [Conformance evidence](conformance/index.md): Verification and dogfood evidence.
 - [Standard proposals](llm-wiki/standard-proposals/index.md): Consumer provenance, governed intake, release inclusion, and adoption boundaries.
 - [Codex adapter](llm-wiki/codex-adapter/index.md): Optional local trust and Stop-hook limits.

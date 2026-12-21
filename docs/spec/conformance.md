@@ -29,7 +29,11 @@ The conformance kit contains positive and negative fixtures. A source/configurat
 
 `DKBWS-DESIGN-001` requires source and runtime fixtures plus browser evidence for layout, initial defaults, saved preferences and appearance. Under the reference adapter, tests MUST exercise a fresh reader with no appearance configuration or saved preference, valid saved Standard and Wide choices, invalid and unavailable storage, and an explicit configured Standard default. Tests must preserve saved-choice precedence through navigation, reload and viewport changes, while proving Wide as the unconfigured desktop fallback and containment on mobile. Optional appearance configuration must preserve readable colours and native palette behaviour when present; its absence must not remove baseline width verification.
 
-For the borderless revision of `DKBWS-DESIGN-002`, record `browser-header-surface` after Chromium and WebKit check all four border widths, visible identifying text or icons, their contrast against the active fill, and the separate keyboard focus indicator against its actual surround. Exercise rest, hover, press and keyboard focus in both appearances, including mobile controls and selected Wide. Record `browser-header-tones` when the rendered state fills follow the configured hue family and stay neutral for a grey seed. Test the shared adapter with contrasting seeds and repeat the check on the adopting Wiki’s actual header. Earlier receipts retain their original meaning.
+For `DKBWS-DESIGN-002`, include the title and article text positions in `browser-header-reflow`. Compare them in Chromium and WebKit before and after the sidebar breakpoint, while scrolling and after a width change. Test a different logo aspect ratio. Include a displaced title as a negative control.
+
+In both engines, test the header with and without `mobile_title`. At the default text size, check the visible Wiki name at 599 and 600 CSS pixels. Confirm that assistive technology receives the full name at both widths. Check that scrolling still shows the page title.
+
+For the borderless revision of `DKBWS-DESIGN-002`, record `browser-header-surface` after Chromium and WebKit check all four border widths, visible identifying text or icons, their contrast against the active fill, and the separate keyboard focus indicator against its actual surround. Exercise rest, hover, press and keyboard focus in both appearances, including mobile controls and selected Wide. Compare the resting action fill with the menu selections and secondary Wiki surfaces in each appearance. For a configured brand, check the darker variant against its text and the sidebar. Record `browser-header-tones` when the rendered state fills follow the configured hue family and stay neutral for a grey seed. Test the shared adapter with contrasting seeds and repeat the check on the adopting Wiki’s actual header. Earlier receipts retain their original meaning.
 
 `inspect` and `validate` are wholly read-only. `verify` MUST leave canonical inputs unchanged, but MAY rebuild declared derived outputs in deterministic paths so freshness can be proved. A project MUST list those derived paths; unexpected worktree changes fail verification. Upgrade remains a separate explicit, reviewable operation.
 
@@ -97,6 +101,14 @@ No command above modifies the target. A caller MAY redirect export output to a n
 
 The full-profile report builder consumes `schema/verification-receipt-v1.json`. A receipt names the selected profile, evaluation date, environment, canonical-input mutation result, and explicit gate results with evidence references. An absent gate remains `not-checked`; a successful command does not implicitly pass requirements that its receipt does not name. The report builder materializes an explicit result for every inherited requirement and every required proof, so missing evidence cannot make an obligation disappear. `DKBWS-PROV-001` accepts only the read-only maintainer-mode provenance receipt with both Git and Jujutsu passing plus a successful instruction/helper gate for the development-turn commit rule, and `DKBWS-SEC-001` requires all four subcontrols. The generated report distinguishes complete evaluation from a conformant outcome and validates itself against `schema/conformance-report-v1.json` before emission. The reference paths `output/verification/receipt.json` and `output/verification/conformance-report.json` are reserved for those two schema-valid artifacts; an ad hoc project summary at either path is a failing fixture, not partial evidence.
 
+### Verification boundaries
+
+Under `DKBWS-VERIFY-002`, an invalid manifest prevents a conformant verdict. When a receipt supplies a local file digest, verification checks that exact file inside the target. A missing, replaced or changed file invalidates the evidence. Regenerate the receipt after a rebuild. A waiver must still be valid on the evaluation date. An expiry on that date has already taken effect. A future review date supplies no current review. A declared exemption cannot erase a failed control.
+
+Under `DKBWS-EVID-002`, record how the cited material supports the claim and what it leaves uncertain. The reference implementation binds the reviewer, assessment and review date to the exact matrix row and cited register entries. Its automated check detects changes to those records. The reviewer remains responsible for meaning. Equivalent evidence records can use another storage format.
+
+For `DKBWS-OKF-002`, the mapped bundle boundary takes precedence over generated-directory names nested inside it. The raw export preserves the original UTF-8 text including a byte order mark. The digest covers the original bytes. Use the raw field for reconstruction. In the parsed view, an integer outside JavaScript’s safe integer range uses decimal text.
+
 ### Proof accounting and receipt migration
 
 Each gate result or manual check uses `proofs` to name the semantic obligations its evidence establishes. The result's status and evidence apply only to those named proofs. Proof names describe verification scope, not a command, renderer, path or gate ID. A consumer MAY use different commands and split proofs across gates. A manual check MAY supply a proof when its recorded observations cover the same scope. Neither adapter may label a source check as browser evidence.
@@ -122,6 +134,7 @@ The current proof catalogue is:
 | `DKBWS-LINK-002` | `source-links`, `renderer-fixtures`, `built-citations`, `browser-citations` |
 | `DKBWS-GRAPH-001` | `publication`, `browser-2d`, `browser-3d` |
 | `DKBWS-DESIGN-001` | `design-source`, `design-fixtures`, `browser-layout`, `browser-defaults`, `browser-saved-preferences`, `browser-appearance` |
+| `DKBWS-DESIGN-002` | `header-source`, `header-fixtures`, `browser-chromium`, `browser-webkit`, `browser-header-interaction`, `browser-header-reflow`, `browser-header-surface`, `browser-header-tones` |
 | `DKBWS-RENDER-001` | `dependencies`, `browser-network` |
 | `DKBWS-PROV-001` | `turn-policy`, plus the separate maintainer workspace receipt |
 | `DKBWS-VERIFY-001` | `toolchain`, `canonical-mutation`, plus agreement with the receipt's canonical-mutation result |

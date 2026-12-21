@@ -35,7 +35,10 @@ export function packageWikiPlugin(root = ROOT, output = path.join(root, "output/
     cpSync(source, destination);
     digests[relative] = createHash("sha256").update(readFileSync(destination)).digest("hex");
   }
-  writeFileSync(path.join(output, "package-integrity.json"), `${JSON.stringify({ schemaVersion: 1, files: digests }, null, 2)}\n`);
+  const { version: pluginVersion } = JSON.parse(readFileSync(path.join(output, ".codex-plugin/plugin.json"), "utf8"));
+  const buildSha256 = createHash("sha256").update(JSON.stringify(digests)).digest("hex");
+  const integrity = { schemaVersion: 1, pluginVersion, buildSha256, files: digests };
+  writeFileSync(path.join(output, "package-integrity.json"), `${JSON.stringify(integrity, null, 2)}\n`);
   return output;
 }
 

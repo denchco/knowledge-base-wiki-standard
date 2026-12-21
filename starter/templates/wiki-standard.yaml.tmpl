@@ -18,14 +18,20 @@ roles:
   design_contract: "DESIGN.md"
   authoring_policy: "AUTHORING.md"
 capabilities:
+  standard_release_tag: "{{STANDARD_RELEASE_TAG}}"
   evidence_governance: true
   human_wiki: true
+  human_renderer: "zensical"
   source_citation_style: "numeric-superscript"
 {{GOVERNING_QUESTION_CAPABILITY_BLOCK_OR_FALSE}}
   llm_wiki: true
   development_response_links: "live-wiki"
+  graphify: true
+  local_browser_runtimes: true
+  browser_verification: true
+  jujutsu: true
   standard_change_intake: true
   human_wiki_url: "{{WIKI_URL}}"
   local_service: "{{LOCAL_SERVICE_ADAPTER}}"
-  deployment: "{{DEPLOYMENT_ADAPTER_OR_NONE}}"
+  deployment: {{DEPLOYMENT_ADAPTER_OR_NONE}}
 deviations: {{CONDITIONAL_DEVIATIONS_OR_EMPTY}}

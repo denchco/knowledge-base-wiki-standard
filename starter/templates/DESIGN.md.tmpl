@@ -45,6 +45,12 @@ For that adapter, the confirmed accent is the brand seed, not necessarily the ac
 
 ## Shared header controls
 
+Use the resting action colour for the current page, current outline link, governing question, table headings and targeted source row by default. On a dark page with light buttons, use a darker tone of that colour for light text. Verify the secondary tint against the sidebar and its text.
+
+Align both the visible Wiki name and the scrolled page title with the start of the article text. Use the sidebar and article insets to position the title. Check this alignment with the target logo in both width modes and across the sidebar breakpoint.
+
+Use the full Wiki name by default. To show a short name below `37.5em`, set `mobile_title` under `[project.extra]` in `zensical.toml`. Keep the full name for assistive technology and the usual page title on scroll.
+
 Apply `DKBWS-DESIGN-002` from the selected immutable release as the default header. Search, Wide, appearance controls and visible mobile menu/search actions use `1.6rem` height and `.4rem` rounding. Icon-only controls remain square and logos remain unframed. Preserve native hidden labels and responsive visibility.
 
 Use this Wiki's accent family for header hover and pointer-down, and the reference blue family when unconfigured. Give all actions the same resting fill, ink, painted height, corners and borderless surface. Selected Wide uses bold text and `aria-pressed`. Preserve the shared rest treatment without a stripe or shadow. Switch foreground and background together; the Search shortcut and magnifier follow their control. Use a separate visible keyboard focus outline. Centre the actual icon-only SVG on both axes within `.5` CSS pixels. Centre Wide’s icon/text group and align its SVG vertically.

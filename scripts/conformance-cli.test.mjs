@@ -38,8 +38,9 @@ import {
 } from "./profile-catalogue.mjs";
 import { checkProvenance } from "./check-provenance.mjs";
 import { inspectOkfBundle, isDateTime, losslessExport } from "./okf-core.mjs";
-import { initPlan, lifecycleDiff, upgradePlan } from "./conformance-lifecycle.mjs";
+import { initPlan, lifecycleDiff, plannedLayout, upgradePlan } from "./conformance-lifecycle.mjs";
 import { STACK_FILES, STACK_REPORT_SCHEMA } from "./standard-stack.mjs";
+import { outputRoute, publishLlms } from "./publish-llms.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = path.join(ROOT, "scripts/conformance-cli.mjs");
@@ -52,6 +53,7 @@ const NEGATIVE_WAIVER = path.join(ROOT, "fixtures/nonconforming/waiver");
 const INVALID_CONSUMER_RECEIPT = path.join(ROOT, "fixtures/nonconforming/verification-receipt/consumer-summary.json");
 const OLD_CONSUMER = path.join(ROOT, "fixtures/lifecycle/consumer-old");
 const RC3_CONSUMER = path.join(ROOT, "fixtures/lifecycle/consumer-rc3");
+const RC3_REVISION = "46183bc02c3d818f5aac962a4fbebc49b6ac9659";
 const STARTER_PATH = path.join(ROOT, "starter/starter.yaml");
 const LIFECYCLE_SCHEMA = JSON.parse(readFileSync(path.join(ROOT, "schema/lifecycle-plan-v1.json"), "utf8"));
 const STACK_SCHEMA = JSON.parse(readFileSync(path.join(ROOT, "schema/standard-stack-report-v1.json"), "utf8"));
@@ -133,7 +135,7 @@ function withCurrentLifecycleRelease(callback, { parentRevision = null } = {}) {
     // The planner reads an immutable revision. Commit the current contract only in
     // a temporary repository so pre-commit verification exercises the new starter.
     for (const relativePath of [
-      ".wiki-standard.yaml", "profiles", "starter", "prompts/instantiate-wiki.md",
+      ".wiki-standard.yaml", "profiles", "starter", "prompts/instantiate-wiki.md", "schema/manifest-v1.json",
       "docs/spec/requirements.md", "scripts/conformance-cli.mjs",
       "scripts/conformance-lifecycle.mjs", "scripts/okf-core.mjs", "scripts/profile-catalogue.mjs", "scripts/standard-stack.mjs",
     ]) {
@@ -270,6 +272,17 @@ function receiptFor(target, profile, results, options = {}) {
     ...(options.provenance ? { provenance: options.provenance } : {}),
   };
 }
+
+test("the mobile title override retains the pinned renderer outside the site name", () => {
+  const header = "partials/header.html";
+  const readBody = (base) => readFileSync(path.join(ROOT, base, header), "utf8").replace(/^\{#-[\s\S]*?-#\}\r?\n/, "");
+  const native = readBody(".venv/lib/python3.12/site-packages/zensical_ui/templates");
+  const current = readBody("overrides");
+  const siteName = /<div class="md-header__topic">[\s\S]*?<\/div>/;
+  assert.match(native, siteName);
+  assert.match(current, siteName);
+  assert.equal(current.replace(siteName, ""), native.replace(siteName, ""));
+});
 
 test("canonical profiles resolve inheritance and align with the requirement catalogue", () => {
   const catalogue = loadRequirementCatalogue({ standardRoot: ROOT });
@@ -487,7 +500,7 @@ test("waivers require authority and an ISO expiry or review state while pending 
   assert.ok(pendingSecurity.subcontrols.every((item) => item.status === "not-checked"));
 });
 
-test("validated not-applicable overlays apply while deviates cannot satisfy a checked requirement", () => {
+test("unconditional security cannot be marked inapplicable and deviations cannot satisfy a checked requirement", () => {
   withTemporaryRoot((root) => {
     writePortableProject(root, {
       deviation: {
@@ -497,11 +510,12 @@ test("validated not-applicable overlays apply while deviates cannot satisfy a ch
       },
     });
     const notApplicable = run("validate", root, "--date", "2026-08-03", "--json");
-    assert.equal(notApplicable.status, 0, notApplicable.stderr || notApplicable.stdout);
+    assert.equal(notApplicable.status, 1, notApplicable.stderr || notApplicable.stdout);
     const naReport = JSON.parse(notApplicable.stdout);
     const security = naReport.requirementResults.find((item) => item.requirement === "DKBWS-SEC-001");
-    assert.equal(security.status, "not-applicable");
-    assert.ok(security.subcontrols.every((item) => item.status === "not-applicable"));
+    assert.ok(naReport.diagnostics.some(item => item.code === "DKBWS-MANIFEST-DEVIATION-014"));
+    assert.equal(security.status, "not-checked");
+    assert.ok(security.subcontrols.every((item) => item.status === "not-checked"));
 
     writePortableProject(root, {
       deviation: {
@@ -742,11 +756,14 @@ test("subject-empty starter has an allowlisted, non-executable consumer boundary
   assert.ok(serviceEntry?.requirements.includes("DKBWS-RUNTIME-002"));
   const serviceMarkerEntry = starter.entries.find((entry) => entry.target === "docs/assets/service-identity.json");
   assert.equal(serviceMarkerEntry?.classification, "render-template");
-  assert.equal(serviceMarkerEntry?.always, true);
+  assert.notEqual(serviceMarkerEntry?.always, true);
   assert.ok(serviceMarkerEntry?.requirements.includes("DKBWS-RUNTIME-002"));
   const licensingEntry = starter.entries.find((entry) => entry.target === "LICENSING.md");
   assert.equal(licensingEntry?.classification, "render-template");
   assert.equal(licensingEntry?.always, true);
+  const headerEntry = starter.entries.find((entry) => entry.target === "overrides/partials/header.html");
+  assert.equal(headerEntry?.classification, "render-template");
+  assert.ok(headerEntry.requirements.includes("DKBWS-DESIGN-002"));
   const navigationEntry = starter.entries.find((entry) => entry.target === "overrides/partials/nav-item.html");
   assert.equal(navigationEntry?.classification, "render-template");
   assert.ok(navigationEntry?.requirements.includes("DKBWS-HUMAN-001"));
@@ -777,7 +794,7 @@ test("subject-empty starter has an allowlisted, non-executable consumer boundary
       const templatePath = path.join(ROOT, entry.template);
       assert.equal(existsSync(templatePath), true, `missing starter template ${entry.template}`);
       const template = readFileSync(templatePath, "utf8");
-      if (entry.target === "overrides/partials/nav-item.html") {
+      if (["overrides/partials/header.html", "overrides/partials/nav-item.html"].includes(entry.target)) {
         assert.equal(template, readFileSync(path.join(ROOT, entry.target), "utf8"), "the native Jinja template must remain identical to the reference override");
       } else {
         assert.match(template, /\{\{[A-Z0-9_]+\}\}/, `${entry.template} needs an explicit placeholder`);
@@ -789,6 +806,85 @@ test("subject-empty starter has an allowlisted, non-executable consumer boundary
       assert.match(entry.dependency_closure, /\S/);
     }
   }
+});
+
+test("the starter and snapshot cover reusable adapters without inheriting Standard-only settings", () => {
+  const entries = parseDocument(readFileSync(STARTER_PATH, "utf8")).toJS().entries;
+  const planned = new Set(entries.map(entry => entry.target));
+  const { allowlist } = JSON.parse(readFileSync(path.join(ROOT, "sync/documentation-sync-contract-v1.json"), "utf8"));
+  for (const file of ["scripts/serve-local-wiki.mjs", "scripts/publish-llms.mjs", "scripts/check-pr-evidence.mjs",
+    "scripts/wiki-update-review.test.mjs", "scripts/check-graphify-assets.mjs",
+    "scripts/full-profile-report.mjs", ".github/pull_request_template.md", ".github/workflows/dependency-review.yml"]) {
+    assert.ok(planned.has(file), file);
+  }
+  for (const file of ["config/evidence-review.json", "scripts/check-evidence-review.mjs", "scripts/check-evidence-review.test.mjs",
+    ".github/ISSUE_TEMPLATE/defect.yml", "scripts/sync-documentation-snapshot.mjs"]) {
+    assert.ok(allowlist.includes(file), file);
+    assert.ok(!planned.has(file), file);
+  }
+  for (const { source, template } of entries) {
+    const file = source ?? template;
+    if (!file) continue;
+    assert.ok(existsSync(path.join(ROOT, file)), file);
+    assert.ok(allowlist.includes(file) || (file.endsWith("/") && allowlist.some(item => item.startsWith(file))), file);
+  }
+});
+
+test("each starter profile includes the adapters its scripts load and scopes hosted checks to production", () => {
+  const starter = parseDocument(readFileSync(STARTER_PATH, "utf8")).toJS();
+  const { ids } = loadRequirementCatalogue({ standardRoot: ROOT });
+  for (const id of listProfileIds({ standardRoot: ROOT })) {
+    const profile = loadProfile(id, { standardRoot: ROOT, requirementIds: ids });
+    const entries = plannedLayout(profile, starter);
+    const targets = new Set(entries.map(entry => entry.target));
+    const production = profile.requirements.includes("DKBWS-VERIFY-001");
+    const managed = profile.requirements.includes("DKBWS-RUNTIME-002");
+    for (const file of [".github/workflows/verify.yml", ".github/workflows/dependency-review.yml",
+      ".github/workflows/security-audit.yml", "scripts/check-pr-evidence.mjs", "scripts/test-setup-uv-download.mjs"]) {
+      assert.equal(targets.has(file), production, id + " " + file);
+    }
+    assert.equal(targets.has("scripts/dev-service.mjs"), managed, id);
+    if (profile.requirements.includes("DKBWS-HUMAN-004")) {
+      assert.ok(targets.has("scripts/check-governing-question-repetitions.mjs"), id);
+      assert.ok(targets.has("scripts/profile-catalogue.mjs"), id);
+    }
+    for (const { source } of entries) {
+      if (!source || !/\.m?js$/.test(source)) continue;
+      const body = readFileSync(path.join(ROOT, source), "utf8");
+      for (const [, mode, dependency] of body.matchAll(/(\bfrom\s+|\bimport\()["'](\.\/[\w.-]+\.m?js)["']/g)) {
+        // These two optional import() calls run only in managed preview mode.
+        if (mode === "import(" && dependency === "./dev-service.mjs" && !managed
+          && ["scripts/development-response-links.mjs", "scripts/publish-llms.mjs"].includes(source)) continue;
+        const target = path.posix.join(path.posix.dirname(source), dependency);
+        assert.ok(targets.has(target), [id, source, "imports", dependency].join(" "));
+      }
+    }
+  }
+});
+
+test("every starter discovery link resolves to a planned Markdown page in both builds", () => {
+  withTemporaryRoot(root => {
+    const entries = parseDocument(readFileSync(STARTER_PATH, "utf8")).toJS().entries;
+    for (const { target, template } of entries) {
+      if (!template || !target.startsWith("docs/") || !(target.endsWith(".md") || target === "docs/llms.txt")) continue;
+      const file = path.join(root, target);
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, readFileSync(path.join(ROOT, template), "utf8").replace(/\{\{\w+\}\}/g, "Fixture"));
+      if (target === "docs/llms.txt") continue;
+      for (const site of ["site", "site-local"]) {
+        const directory = path.join(root, site, outputRoute(target.slice("docs/".length)));
+        mkdirSync(directory, { recursive: true });
+        writeFileSync(path.join(directory, "index.html"), '<head><link rel="canonical" href="https://example.test/wiki/"></head>');
+      }
+    }
+    for (const siteDirectory of ["site", "site-local"]) {
+      const { pages } = publishLlms(root, { siteDirectory });
+      const discovery = readFileSync(path.join(root, siteDirectory, "llms.txt"), "utf8");
+      const links = [...discovery.matchAll(/\[[^\]]+\]\(([^)]+\.md)\)/g)];
+      assert.ok(links.length >= 4);
+      for (const [, route] of links) assert.ok(pages.some(page => page.markdown === route), route);
+    }
+  });
 });
 
 function resolvedStackFixture(tag = "v0.1.0-rc.8") {
@@ -1079,7 +1175,7 @@ test("lifecycle retirement preserves released requirements and requires a read-o
     cpSync(RC3_CONSUMER, consumer, { recursive: true });
     const manifestPath = path.join(consumer, ".wiki-standard.yaml");
     writeFileSync(manifestPath, readFileSync(manifestPath, "utf8")
-      .replace('revision: "v0.1.0-rc.3"', `revision: "${revision}"`));
+      .replace(RC3_REVISION, revision));
     const before = treeHash(consumer);
     const result = runPlan("diff", consumer, "--json");
     assert.equal(result.status, 1, result.stderr || result.stdout);
@@ -1139,7 +1235,11 @@ test("lifecycle revision comparison distinguishes the same commit from an unreso
     const sameManifest = path.join(same, ".wiki-standard.yaml");
     writeFileSync(
       sameManifest,
-      readFileSync(sameManifest, "utf8").replace('revision: "v0.1.0-rc.3"', `revision: "${head}"`),
+      readFileSync(sameManifest, "utf8").replace(RC3_REVISION, head).replace("  graphify: true", [
+        "  graphify: true", "  local_service: fixture", "  standard_change_intake: true",
+        "  source_citation_style: numeric-superscript", "  development_response_links: live-wiki",
+        "  human_wiki_url: https://example.test/",
+      ].join("\n")),
       "utf8",
     );
     const sameResult = run("diff", same, "--json");
@@ -1151,7 +1251,7 @@ test("lifecycle revision comparison distinguishes the same commit from an unreso
     const unresolvedManifest = path.join(unresolved, ".wiki-standard.yaml");
     writeFileSync(
       unresolvedManifest,
-      readFileSync(unresolvedManifest, "utf8").replace('revision: "v0.1.0-rc.3"', `revision: "${"f".repeat(40)}"`),
+      readFileSync(unresolvedManifest, "utf8").replace(RC3_REVISION, "f".repeat(40)),
       "utf8",
     );
     const unresolvedResult = run("diff", unresolved, "--json");
@@ -1187,6 +1287,69 @@ test("lifecycle diff never plans a version update across Standard sources", () =
   } finally {
     rmSync(fixtureRoot, { recursive: true, force: true });
   }
+});
+
+test("lifecycle comparison blocks revision expressions and mismatched capability values", () => {
+  withTemporaryRoot(root => {
+    cpSync(RC3_CONSUMER, root, { recursive: true });
+    const file = path.join(root, ".wiki-standard.yaml");
+    const manifest = parseDocument(readFileSync(file, "utf8")).toJS();
+    for (const revision of ["HEAD^", FIXTURE_REVISION.slice(0, 9), "v0.1.0-rc.3"]) {
+      manifest.standard.revision = revision;
+      manifest.capabilities.graphify = false;
+      manifest.capabilities.human_renderer = "other";
+      writeFileSync(file, JSON.stringify(manifest));
+      const diff = lifecycleDiff({ target: root, standardRevision: FIXTURE_REVISION });
+      assert.equal(diff.consumer.resolvedRevision, null);
+      assert.equal(diff.summary.revisionState, "unresolved");
+      assert.equal(diff.summary.safeToPlanUpgrade, false);
+      for (const id of ["standard-revision-unresolved", "mismatched-capability-graphify", "mismatched-capability-human_renderer"]) {
+        assert.ok(diff.changes.some(item => item.id === id && item.blocking), id);
+      }
+    }
+  });
+});
+
+test("production template and release plan agree on every required capability and immutable pin", () => {
+  const plan = initPlan({ target: path.join(os.tmpdir(), "conformance-production-template"), dryRun: true,
+    standardRevision: "v0.1.0-rc.21", wikiUrl: "https://example.test/", blank: true });
+  const { standard, profile, capabilities } = plan.proposedManifest;
+  const values = {
+    STANDARD_VERSION: standard.version, STANDARD_REVISION: standard.revision,
+    STANDARD_RELEASE_TAG: capabilities.standard_release_tag, PROFILE: profile,
+    GOVERNING_QUESTION_ROLE_BLOCK_OR_EMPTY: "", GOVERNING_QUESTION_CAPABILITY_BLOCK_OR_FALSE: "",
+    WIKI_URL: capabilities.human_wiki_url, LOCAL_SERVICE_ADAPTER: "fixture",
+    DEPLOYMENT_ADAPTER_OR_NONE: "false", CONDITIONAL_DEVIATIONS_OR_EMPTY: "[]",
+  };
+  const rendered = readFileSync(path.join(ROOT, "starter/templates/wiki-standard.yaml.tmpl"), "utf8")
+    .replace(/\{\{(\w+)\}\}/g, (_, name) => {
+      assert.ok(Object.hasOwn(values, name), name);
+      return values[name];
+    });
+  const manifest = parseDocument(rendered).toJS();
+  assert.equal(new Ajv2020({ strict: false }).compile(MANIFEST_SCHEMA)(manifest), true);
+  assert.deepEqual(manifest.standard, standard);
+  assert.deepEqual(manifest.capabilities, { ...capabilities, local_service: "fixture" });
+  assert.deepEqual(manifest.roles, plan.proposedManifest.roles);
+});
+
+test("Portable Core excludes managed service, Graphify and design adapter tooling", () => {
+  withCurrentLifecycleRelease(({ fixtureRoot, runPlan }) => {
+    for (const profile of ["portable-core", "evidence-governed", "standard-production"]) {
+      const result = runPlan("init", path.join(fixtureRoot, profile), "--dry-run", "--profile", profile, "--blank", "--json");
+      assert.equal(result.status, 0, result.stderr);
+      const plan = JSON.parse(result.stdout);
+      const production = profile === "standard-production";
+      assert.equal(plan.automaticResolutions.some(item => item.includes("loopback")), production);
+      for (const file of ["docs/assets/service-identity.json", "scripts/graphify-update.py", "tools/design-md/", "scripts/design-validator.mjs"]) {
+        assert.equal(plan.layout.some(entry => entry.path === file), production, file);
+      }
+      if (!production) {
+        assert.equal(plan.layout.find(entry => entry.role === "manifest").manifestSource, "proposedManifest");
+        assert.equal(plan.proposedManifest.capabilities.graphify, undefined);
+      }
+    }
+  });
 });
 
 test("upgrade requires dry-run and emits a guarded review plan rather than applying", () => {
@@ -1398,7 +1561,7 @@ test("init plan preserves and reports collisions in an existing target", () => {
   assert.match(plan.input.standardRevision, /^[0-9a-f]{40}$/);
   assert.equal(plan.proposedManifest.standard.revision, plan.input.standardRevision);
   assert.equal(plan.input.wikiUrl, null);
-  assert.equal(plan.input.wikiUrlResolution, "implementation-auto-reserve-conflict-free-loopback");
+  assert.equal(plan.input.wikiUrlResolution, "not-applicable");
   assert.equal(plan.input.deployment, "none");
   assert.equal(plan.input.proposedAccent, "#0b7285");
   assert.equal(plan.proposedManifest.capabilities.deployment, false);
@@ -1409,9 +1572,7 @@ test("init plan preserves and reports collisions in an existing target", () => {
     "starting point: research topic seed or subject-empty local wiki",
     "accent colour (proposed default #0b7285 when no evidenced brand colour exists)",
   ]);
-  assert.deepEqual(plan.automaticResolutions, [
-    "Implementation must serialize shared-register and live-listener checks, atomically reserve a conflict-free loopback endpoint, publish its exact service identity marker, and record the resulting concrete Wiki URL.",
-  ]);
+  assert.deepEqual(plan.automaticResolutions, []);
 });
 
 test("init discovery rejects conflicting starting modes and invalid accent input", () => {
@@ -1713,6 +1874,113 @@ function completeProductionReceipt(target = ROOT) {
 function reportRequirement(report, requirement) {
   return report.requirementResults.find(item => item.requirement === requirement);
 }
+
+function portableReceipt(root) {
+  const receipt = completeProductionReceipt(root);
+  receipt.profile = "portable-core";
+  receipt.gates[0].results = receipt.gates[0].results.filter(item => /^DKBWS-(CORE|OKF|SEC)-/.test(item.requirement));
+  return receipt;
+}
+
+test("full strict verdict rejects invalid declarations and guidance failures despite complete gate claims", () => {
+  withTemporaryRoot(root => {
+    writePortableProject(root);
+    const receipt = portableReceipt(root);
+    const manifest = path.join(root, ".wiki-standard.yaml");
+    const valid = readFileSync(manifest, "utf8");
+    assert.equal(buildFullProfileReport({ target: root, receipt }).summary.status, "conformant");
+    for (const invalid of [
+      valid.replace("okf_version: '0.2'", "okf_version: '0.1'"),
+      valid.replace("capabilities: {}", "capabilities: {development_response_links: live-wiki, human_wiki_url: docs/index.md}"),
+    ]) {
+      writeFileSync(manifest, invalid);
+      const report = buildFullProfileReport({ target: root, receipt });
+      assert.equal(report.manifest.valid, false);
+      assert.equal(report.summary.profileComplete, false);
+      assert.equal(report.verification.result.status, "fail");
+      assert.equal(report.summary.status, "nonconformant");
+      assert.equal(report.okf.conformant, true, "manifest errors do not alter portable content");
+    }
+    writeFileSync(manifest, valid);
+    writeFileSync(path.join(root, "knowledge/concept.md"), "---\ntype: Fixture\nstatus: unsupported\n---\n");
+    const strict = buildFullProfileReport({ target: root, receipt });
+    assert.equal(strict.okf.conformant, true);
+    assert.ok(strict.summary.warnings > 0);
+    assert.equal(strict.summary.status, "nonconformant");
+  });
+});
+
+test("expired and future-reviewed exceptions never supply missing proof or erase a failed control", () => {
+  withTemporaryRoot(root => {
+    const receipt = portableReceipt(root);
+    const security = receipt.gates[0].results.pop();
+    assert.equal(security.requirement, "DKBWS-SEC-001");
+    const waiver = { requirement: security.requirement, status: "waived", authority: "fixture", reason: "Test only" };
+    for (const [dates, code] of [
+      [{ expires: "2023-01-01", reviewed_at: "2022-01-01" }, "012"],
+      [{ expires: receipt.evaluationDate }, "012"],
+      [{ reviewed_at: "2026-08-04" }, "013"],
+      [{ status: "not-applicable" }, "014"],
+    ]) {
+      writePortableProject(root, { deviation: { ...waiver, ...dates } });
+      const report = buildFullProfileReport({ target: root, receipt });
+      assert.equal(report.summary.status, "nonconformant");
+      assert.ok(report.diagnostics.some(item => item.code === `DKBWS-MANIFEST-DEVIATION-${code}`));
+      assert.equal(reportRequirement(report, security.requirement).status, "not-checked");
+    }
+    writePortableProject(root, { deviation: { ...waiver, expires: "2026-08-04" } });
+    assert.equal(buildFullProfileReport({ target: root, receipt }).summary.status, "conformant");
+    security.subcontrols[0].status = "fail";
+    receipt.gates[0].results.push(security);
+    const failed = buildFullProfileReport({ target: root, receipt });
+    assert.equal(failed.summary.status, "nonconformant");
+    assert.equal(reportRequirement(failed, security.requirement).subcontrols[0].status, "fail");
+  });
+});
+
+test("receipt replay rechecks both gate and manual SHA-256 evidence inside the target", () => {
+  withTemporaryRoot(root => {
+    writePortableProject(root);
+    for (const manual of [false, true]) {
+      const receipt = portableReceipt(root);
+      const item = { id: "suite", kind: "file", description: "Fixture evidence", location: "proof.json",
+        sha256: createHash("sha256").update("{}").digest("hex") };
+      if (manual) {
+        receipt.manualChecks = [{ id: "review", requirement: "DKBWS-CORE-001", status: "pass",
+          proofs: ["canonical-source"], reason: "Reviewed the fixture.", evidence: [item] }];
+      } else receipt.gates[0].evidence = [item];
+      const build = () => buildFullProfileReport({ target: root, receipt });
+      assert.throws(build, /unavailable/);
+      const file = path.join(root, item.location);
+      writeFileSync(file, "{}");
+      assert.equal(build().summary.profileComplete, true);
+      writeFileSync(file, "{}\n");
+      assert.throws(build, /SHA-256 mismatch/);
+      rmSync(file);
+      symlinkSync("knowledge/index.md", file);
+      assert.throws(build, /symbolic links/);
+      rmSync(file);
+      item.location = "../proof.json";
+      assert.throws(build, /repository-relative/);
+    }
+  });
+});
+
+test("OKF export retains nested generated-looking paths, BOM, CRLF, and exact extension integers", () => {
+  withTemporaryRoot(root => {
+    writePortableProject(root);
+    const raw = "\uFEFF---\r\ntype: Test\r\nx-local: [9007199254740993, -9007199254740993, 42]\r\n---\r\n\r\n# Test\r\n";
+    const directory = path.join(root, "knowledge", "site", "dist", "build", "graphify-out");
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(path.join(directory, "article.md"), raw);
+    const result = run("export-okf", root, "--strict", "--json");
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const file = JSON.parse(result.stdout).bundles[0].files.find(item => item.path === "site/dist/build/graphify-out/article.md");
+    assert.equal(file.raw, raw);
+    assert.equal(file.sha256, createHash("sha256").update(raw).digest("hex"));
+    assert.deepEqual(file.frontmatter["x-local"], ["9007199254740993", "-9007199254740993", 42]);
+  });
+});
 
 test("full-profile proof catalogue covers every active requirement without reviving retired identifiers", () => {
   const catalogue = loadRequirementCatalogue({ standardRoot: ROOT });

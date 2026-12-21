@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -113,6 +113,36 @@ function validationMessage(validate) {
 function requireUnique(values, label) {
   if (new Set(values).size !== values.length) {
     throw new ReceiptError(`${label} contains duplicate identifiers.`);
+  }
+}
+
+function verifyEvidenceBytes(receipt, targetRoot) {
+  for (const group of [...receipt.gates, ...(receipt.manualChecks ?? [])]) {
+    for (const item of group.evidence) {
+      if (!item.sha256) continue;
+      const label = `Receipt evidence ${group.id}:${item.id}`;
+      const segments = item.location?.split("/");
+      if (!segments || /[\\:\0]/.test(item.location) || segments.some(part => !part || part === "." || part === "..")) {
+        throw new ReceiptError(`${label} requires a repository-relative file location for its SHA-256.`);
+      }
+      let current = targetRoot;
+      let digest;
+      try {
+        for (const [index, part] of segments.entries()) {
+          current = path.join(current, part);
+          const stat = lstatSync(current);
+          if (index === segments.length - 1 ? !stat.isFile() : !stat.isDirectory()) {
+            throw new Error("Expected a regular file with no symbolic links.");
+          }
+        }
+        digest = createHash("sha256").update(readFileSync(current)).digest("hex");
+      } catch (error) {
+        throw new ReceiptError(`${label} is unavailable at ${item.location}: ${error.message}`);
+      }
+      if (digest !== item.sha256) {
+        throw new ReceiptError(`${label} SHA-256 mismatch at ${item.location}. Repeat verification.`);
+      }
+    }
   }
 }
 
@@ -398,10 +428,12 @@ export function buildFullProfileReport({ target = ".", receipt, receiptPath = nu
   if (receiptTarget !== targetRoot) {
     throw new ReceiptError(`Receipt target ${receiptTarget} does not match requested target ${targetRoot}.`);
   }
+  verifyEvidenceBytes(receipt, targetRoot);
 
   const narrowInternal = inspectProject({
     target: targetRoot,
     command: "validate",
+    strict: true,
     evaluationDate: receipt.evaluationDate,
   });
   const narrow = publicReport(narrowInternal);
@@ -464,7 +496,7 @@ export function buildFullProfileReport({ target = ".", receipt, receiptPath = nu
     }
     return { ...result, status, reason, evidence };
   });
-  const overlaidRequirements = applyManifestDeviationOverlays(requirements, narrow.manifest.data)
+  const overlaidRequirements = applyManifestDeviationOverlays(requirements, narrow.manifest.data, receipt.evaluationDate)
     .map((result) => ["waived", "not-applicable"].includes(result.status) && result.proofResults ? {
       ...result,
       proofResults: result.proofResults.map((proof) => ({ ...proof, status: result.status, reason: result.reason })),
@@ -519,9 +551,10 @@ export function buildFullProfileReport({ target = ".", receipt, receiptPath = nu
   const selectedCapabilities = capabilityStates.filter((item) => item.expected !== null);
   const failedCapabilities = selectedCapabilities.filter((item) => item.verificationStatus === "fail").length;
   const notCheckedCapabilities = selectedCapabilities.filter((item) => item.verificationStatus === "not-checked").length;
-  const conformant = requirementsConformant && failedCapabilities === 0 && notCheckedCapabilities === 0
+  const narrowFailed = !narrow.manifest.valid || !narrow.okf.conformant || narrow.summary.strictFailure;
+  const conformant = !narrowFailed && evaluationComplete && requirementsConformant && failedCapabilities === 0 && notCheckedCapabilities === 0
     && receipt.canonicalMutation.status === "pass";
-  const failedOutcomes = failedRequirements + failedCapabilities + (receipt.canonicalMutation.status === "fail" ? 1 : 0);
+  const failedOutcomes = failedRequirements + failedCapabilities + Number(narrowFailed) + Number(receipt.canonicalMutation.status === "fail");
   const notCheckedRequirements = overlaidRequirements.filter((item) => item.status === "not-checked").length;
   const outstanding = outstandingManualChecks(overlaidRequirements);
   const report = {

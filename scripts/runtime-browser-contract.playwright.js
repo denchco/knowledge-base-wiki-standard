@@ -744,6 +744,7 @@ export default async (page, options = {}) => {
           }
           candidate = candidate.parentElement;
         }
+        const keyboardHost = table.closest(".md-typeset__table");
         const tableBounds = table.getBoundingClientRect();
         const hostBounds = scrollHost?.getBoundingClientRect() || null;
         const originalScrollLeft = scrollHost?.scrollLeft || 0;
@@ -758,6 +759,7 @@ export default async (page, options = {}) => {
           hostScrollWidth: scrollHost?.scrollWidth || 0,
           tableWidth: table.scrollWidth,
           tableHeight: tableBounds.height,
+          hasScrollHint: keyboardHost?.tabIndex === 0 && Boolean(document.getElementById(keyboardHost.getAttribute("aria-describedby"))?.getClientRects().length),
           overflowsHost: Boolean(scrollHost && scrollHost.scrollWidth > scrollHost.clientWidth + 1),
           moved,
         };
@@ -773,6 +775,7 @@ export default async (page, options = {}) => {
     check(
       metrics.tables.every(table => (
         table.visible
+        && (!table.overflowsHost || table.hasScrollHint)
         && table.hasScrollHost
         && table.hostWidth > 0
         && table.hostBoundsWidth <= metrics.viewportWidth + 1
@@ -784,6 +787,10 @@ export default async (page, options = {}) => {
       metrics.tables.some(table => table.overflowsHost && table.moved),
       `The configured table route must prove usable horizontal scrolling for a representative wide table: ${JSON.stringify(metrics.tables)}`,
     );
+    const wrapper = page.locator(".md-typeset__table[aria-describedby^='wiki-table-hint-']").first();
+    await wrapper.press("ArrowRight");
+    check(await wrapper.locator("table").first().evaluate(table => table.scrollLeft > 0), "Arrow keys must reveal off-screen columns");
+    await wrapper.press("ArrowLeft");
     return metrics.tables;
   };
 
@@ -1139,7 +1146,20 @@ export default async (page, options = {}) => {
     viewportName: "768px tablet",
   });
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  // Test the Wiki's own label as well as the generic header fixtures.
+  const mobileTitle = page.locator(".md-header__topic:first-child .wiki-mobile-title");
+  const labelCount = await mobileTitle.count();
+  check(labelCount === (options.mobileTitle ? 1 : 0), "The header must render a short title only when one is configured");
+  if (labelCount === 1) {
+    check(await mobileTitle.textContent() === options.mobileTitle, "The header must use the configured mobile title");
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const fits = await mobileTitle.evaluate(label => label.clientWidth > 0 && label.scrollWidth <= label.clientWidth);
+      check(fits, `The configured mobile title must fit without truncation at ${width}px`);
+    }
+  } else {
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
   const mobileNavigation = await inspectNavigation("mobile");
   const mobileGoverningQuestion = await inspectGoverningQuestion(
     "mobile",
@@ -1361,7 +1381,18 @@ export default async (page, options = {}) => {
           await frame.locator(".search-item").first().waitFor({ state: "visible" });
           const results = await inspectThemeContrast(frame, [".search-item"], view.name);
           checkThemeContrast(results, `${label} 2D graph search`);
-          await frame.locator(".search-item").first().click();
+          check(await frame.locator("[data-theme-choice], #theme-wrap").count() === 0, `${label} 2D graph must inherit one palette`);
+          const first = frame.locator("button.search-item").first();
+          const expected = await first.innerText();
+          if (scheme === "default") {
+            await frame.locator("#search").press("Enter");
+          } else {
+            await frame.locator("#search").press("Tab");
+            check(await first.evaluate(button => button === document.activeElement), `${label} 2D graph result must receive Tab focus`);
+            await first.press("Space");
+          }
+          check(await frame.locator("#info-content .field b").first().innerText() === expected &&
+            await frame.locator("#info-content").evaluate(info => info === document.activeElement), `${label} keyboard selection must focus the expected details`);
           const selected = await inspectThemeContrast(frame, ["#info-content .field", "#info-content .field b", ".neighbor-link"], view.name);
           checkThemeContrast(selected, `${label} 2D graph selected details`);
           graph.search = results;

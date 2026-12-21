@@ -1,3 +1,5 @@
+import { losslessExport } from "./okf-core.mjs";
+import { publishLlms } from "./publish-llms.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -180,4 +182,128 @@ test("traversal and symlink mappings cannot leave the consumer boundary", () => 
   decisions["uv.lock"].target = "redirect/uv.lock";
   symlinkSync(os.tmpdir(), path.join(root, "redirect"));
   assert.throws(() => createUpdateReview({ targetRoot: root, recipe: RECIPE, decisions }), /Symlink/);
+}));
+
+test("a release rename requires verified removal and addition, even with Git rename detection", () => {
+  const home = mkdtempSync(path.join(os.tmpdir(), "wiki-rename-"));
+  const consumer = path.join(home, "consumer"), upstream = path.join(home, "upstream");
+  function commit(root, tag) {
+    git(root, "add", ".");
+    git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", tag);
+    git(root, "tag", tag);
+    return { tag, revision: git(root, "rev-parse", "HEAD").toString().trim() };
+  }
+  try {
+    for (const root of [consumer, upstream]) {
+      mkdirSync(root);
+      git(root, "init", "-q");
+      git(root, "config", "diff.renames", "true");
+      write(root, "old.md", "portable content\n");
+    }
+    commit(consumer, "v1.0.0");
+    const from = commit(upstream, "v1.0.0");
+    git(upstream, "mv", "old.md", "new.md");
+    const to = commit(upstream, "v1.0.1");
+    const plan = paths => createUpdateReview({
+      targetRoot: consumer, standardRoot: upstream,
+      recipe: { from, to, components: [{ id: "rename", paths, order: 1 }] },
+      decisions: Object.fromEntries(paths.map(target => [target, { action: "exact-file", target, reason: "Move content." }])),
+    });
+    assert.throws(() => plan(["new.md"]), /every changed release file/);
+    const review = plan(["new.md", "old.md"]);
+    const verify = () => checkUpdateReview({ targetRoot: consumer, review, stage: "after" });
+    write(consumer, "new.md", "portable content\n");
+    assert.equal(verify().pass, false);
+    rmSync(path.join(consumer, "old.md"));
+    assert.equal(verify().pass, true);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+// This is a bounded qualification fixture. Only its disposable Git repository is writable.
+test("independent Wiki preserves a correction, competing sources and uncertainty through migration and recovery", () => fixture(({ root, plan }) => {
+  const read = file => readFileSync(path.join(root, file), "utf8");
+  const sample = name => readFileSync(path.join(ROOT, "fixtures/lifecycle/reading-room", name + ".md"), "utf8");
+  const commit = title => {
+    git(root, "add", ".");
+    git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", title);
+  };
+  write(root, "config/wiki-appearance.json", JSON.stringify({ schemaVersion: "1.0", accent: "#355c44", appearance: "light", width: "standard" }));
+  const claim = "knowledge/site/access.md";
+  const register = "knowledge/site/sources.md";
+  write(root, ".gitignore", "/site/\n/.cache/\n/graphify-out/\n/GRAPH_REPORT.md\n/docs/assets/\n");
+  write(root, "knowledge/index.md", "# Reading room\n\n- [Saturday access](site/access.md)\n- [Notices](site/sources.md)\n");
+  rmSync(path.join(root, "knowledge/concept.md"));
+  write(root, claim, sample("original"));
+  write(root, register, sample("sources").split("| SRC-002")[0]);
+  write(root, "docs/index.md", "# Reading room\n\n[Saturday access](access.md)\n");
+  write(root, "docs/llms.txt", "# Reading room\n\n- [Access](access/index.md)\n- [Evidence](sources/index.md)\n");
+  const manifest = parseDocument(read(".wiki-standard.yaml"));
+  manifest.setIn(["roles", "source_register"], "docs/sources.md");
+  manifest.set("deviations", []);
+  write(root, ".wiki-standard.yaml", String(manifest));
+  const project = () => {
+    write(root, "docs/sources.md", read(register));
+    write(root, "docs/access.md", read(claim));
+  };
+  project();
+  commit("First notice");
+  const original = git(root, "rev-parse", "HEAD").toString().trim();
+  write(root, claim, sample("corrected"));
+  write(root, register, sample("sources"));
+  project();
+  commit("Correct Saturday opening and retain the earlier notice");
+  const consumer = git(root, "rev-parse", "HEAD").toString().trim();
+  assert.match(git(root, "show", original + ":" + claim).toString(), /opens at 09:00/);
+  function proveCorrection() {
+    assert.equal(read(claim), sample("corrected"));
+    assert.equal(read(register), sample("sources"));
+    assert.equal(read("docs/access.md"), read(claim));
+    assert.equal(read("docs/sources.md"), read(register));
+    const { report, exportData } = losslessExport({ target: root, strict: true });
+    assert.ok(exportData, JSON.stringify(report.diagnostics));
+    const files = exportData.bundles[0].files;
+    for (const file of files) {
+      const bytes = read("knowledge/" + file.path);
+      assert.equal(file.raw, bytes);
+      assert.equal(file.sha256, identity(bytes).sha256);
+    }
+    const concept = files.find(file => file.path === "site/access.md");
+    assert.equal(concept.frontmatter.local_catalogue_number, "9007199254740993");
+    assert.equal(files.find(file => file.path === "site/sources.md").raw, sample("sources"));
+
+    // Run the production enrichment over a minimal extraction, then the actual renderer and publisher.
+    write(root, "graphify-out/graph.json", JSON.stringify({ nodes: [{ id: "home", label: "Reading room", source_file: "docs/index.md", community: 0 }], links: [] }));
+    execFileSync(process.execPath, [path.join(ROOT, "scripts/publish-graphify-assets.mjs")], { cwd: root });
+    const graph = JSON.parse(read("docs/assets/graphify/graph.json"));
+    const node = graph.nodes.find(n => n.source_file === "docs/access.md");
+    assert.deepEqual(graph.links.filter(e => e.source === node.id && e.relation === "cites source").map(e => e.target).sort(), ["source_src_001", "source_src_002"]);
+    execFileSync(path.join(ROOT, ".venv/bin/zensical"), ["build", "--strict"], { cwd: root, stdio: "pipe" });
+    const release = publishLlms(root);
+    assert.equal(release.pages.length, 3);
+    for (const page of ["site/access/index.html", "site/access/index.md", "knowledge/site/access.md"]) {
+      const text = read(page);
+      for (const value of ["opens at 10:00", "earlier notice said 09:00", "closing time is unknown", "#src-001", "#src-002"]) {
+        assert.ok(text.includes(value), page + " lost " + value);
+      }
+    }
+    assert.match(read("site/sources/index.html"), /id="src-002"/);
+    assert.match(read("site/access/index.md"), /https:\/\/wiki\.example\.org\/sources\/index.md#src-002/);
+    return JSON.stringify(exportData);
+  }
+  const baseline = proveCorrection();
+  const review = plan();
+  applyFixture(root, review);
+  const inspect = () => checkUpdateReview({ targetRoot: root, review, stage: "after" });
+  assert.equal(inspect().pass, true);
+  assert.equal(proveCorrection(), baseline);
+  write(root, claim, sample("original"));
+  assert.equal(inspect().pass, false);
+  // Recover only the fixture's reviewed files from its own pre-update commit.
+  for (const file of review.files.filter(f => f.target)) {
+    if (file.current === null) rmSync(path.join(root, file.target), { force: true });
+    else git(root, "restore", "--source=" + consumer, "--", file.target);
+  }
+  git(root, "restore", "--source=" + consumer, "--", claim);
+  assert.equal(git(root, "status", "--porcelain").toString(), "");
+  assert.equal(proveCorrection(), baseline);
 }));

@@ -1,7 +1,7 @@
 ---
 type: Migration Guide
 title: Reader journey migration
-description: Adopt the proposed audience-led narrative pattern through a bounded, reviewable update.
+description: Adopt the audience-led narrative pattern through a bounded, reviewable update.
 status: draft
 ---
 
@@ -13,7 +13,7 @@ The guide illustrates the existing `DKBWS-PROMPT-001` authoring policy. It offer
 
 ## New subject-bearing Wikis
 
-A later selected immutable release may carry this advisory guide and links from its prompt and authoring policy. Availability of the present candidate supplies no production-bootstrap authority. Use actual user context and sources. Give an agreed question its answer before navigation, then develop explanation, examples and exact references. The existing canonical-question callout and source contracts continue to apply.
+Immutable rc.10 includes the guide. [SRC-128](../sources.md#src-128) Select a verified release before setup. Use actual user context and sources. Give an agreed question its answer before navigation, then develop explanation, examples and exact references. The existing canonical-question callout and source contracts continue to apply.
 
 ## Existing Wikis
 

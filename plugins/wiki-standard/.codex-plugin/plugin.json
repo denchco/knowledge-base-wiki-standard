@@ -1,6 +1,6 @@
 {
   "name": "wiki-standard",
-  "version": "0.1.0-rc.5",
+  "version": "0.1.0-rc.6",
   "description": "Apply the DenchCo Wiki Standard with an optional locally trusted response check.",
   "author": {
     "name": "Andrew Dench"

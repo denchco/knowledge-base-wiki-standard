@@ -100,6 +100,11 @@ class BuiltCitationAccounting(unittest.TestCase):
             with self.subTest(changed=changed):
                 self.assertTrue(inspect_register(changed, {"SRC-002", "SRC-120"}))
 
+    def test_register_separates_definition_cells_from_bare_cross_references(self):
+        html = '<table><tr><td>SRC-002</td><td><span id="src-002"></span>See <code>SRC-120</code></td></tr></table>'
+        self.assertEqual(inspect_register(html, {"SRC-002"}), [])
+        self.assertTrue(inspect_register(html.replace("<code>SRC-120</code>", "SRC-120"), {"SRC-002"}))
+
     def test_missing_renderer_configuration_fails_even_without_visible_citations(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
