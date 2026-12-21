@@ -1,20 +1,14 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { parseEvidence } from "./check-canonical-content.mjs";
 
 // Bind each editorial decision to the actual matrix row and its cited register
 // entries. Reordering a table or adding an unrelated source needs no new review.
 export function reviewInputs(matrix, register) {
-  const rows = new Map();
-  for (const match of register.matchAll(/^\|\s*(SRC-\d+)\s*\|.*$/gm)) {
-    if (rows.has(match[1])) throw new Error("Duplicate source " + match[1]);
-    rows.set(match[1], match[0]);
-  }
-  return matrix.split(/\r?\n/).filter(row => row.startsWith("|") && !/^\|\s*(?:Claim\s*\||[-: ]+\|)/.test(row)).map(row => {
-    const [, claim, support] = row.split("|");
-    const ids = [...new Set(support?.match(/SRC-\d+/g) ?? [])];
-    if (!ids.length || ids.some(id => !rows.has(id))) throw new Error("Unknown or absent claim support: " + claim);
-    const bytes = JSON.stringify([row, ...ids.map(id => rows.get(id))]);
-    return { claim: claim.trim(), sha256: createHash("sha256").update(bytes).digest("hex") };
+  const { sources, claims } = parseEvidence(matrix, register);
+  return claims.map(({ row, claim, ids }) => {
+    const bytes = JSON.stringify([row, ...ids.map(id => sources.get(id))]);
+    return { claim, sha256: createHash("sha256").update(bytes).digest("hex") };
   });
 }
 

@@ -68,6 +68,8 @@
     "docs/graph/two-dimensional.md",
     "docs/guides/first-wiki.md",
     "docs/guides/reader-journey.md",
+    "docs/guides/reading-room/correction.md",
+    "docs/guides/reading-room/first-notice.md",
     "docs/guides/update-existing-wiki.md",
     "docs/index.md",
     "docs/llm-wiki/codex-adapter.md",

@@ -72,12 +72,25 @@ Builds, links, source checks and policy-propagation fixtures remain necessary. T
 
 **The reading room opens at 10:00 on Saturday. Its closing time is unknown.**
 
-This is a fictional example. The first notice gave 09:00 as the opening time. A later correction explicitly replaced that time with 10:00. Neither notice gave a closing time.
+In this fictional example, a visitor has seen two opening times. Which one should they use?
 
-1. Read the correction and check which room and day it covers.
-2. Keep the first notice in the register. Mark the old opening time as superseded.
-3. Link the current answer to the correction and the historical note to the original notice.
-4. Check the reader page and the agent copy. Both must retain the unknown closing time.
-5. Follow both graph links. Export the original Markdown and check that neither notice has disappeared.
+| Time | Evidence | What to tell the visitor |
+|---|---|---|
+| 10:00 | [Correction](reading-room/correction.md) | Use this time. The correction replaces the earlier opening time for the same room and day. |
+| 09:00 | [First notice](reading-room/first-notice.md) | Keep this time in the history. It explains why the visitor saw a different answer. |
 
-If the later notice concerned another room, keep the conflict open until the scope is clear.
+Neither notice gives a closing time. If you cannot tell which room the correction covers, flag the conflict. Confirm the room before changing the answer.
+
+### Try it with an AI assistant
+
+Open the [Wiki’s Markdown index](../llms.txt). Find **Reading room example** and give the linked guide to your assistant. Ask it to follow the two notice links.
+
+> I saw a notice saying the reading room opens at 09:00 on Saturday. When can I visit? Which notice changed the answer, and what do we still need to find out?
+
+Check that the answer links 10:00 to the correction and 09:00 to the first notice. It should say that the closing time is unknown. An answer that gives a closing time adds a fact neither notice supports.
+
+### Check the links after an update
+
+Open the [2D graph](../graph/two-dimensional.md) or the [3D graph](../graph/three-dimensional.md). Trace the links from this guide to both notices. The links show where to look. The wording of the correction tells you which time applies.
+
+When you export a similar example from your own Wiki, keep both notices. Reopen the exported Markdown and check that each link still reaches its original text.
