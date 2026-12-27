@@ -7,6 +7,12 @@ status: draft
 
 # Research and change log
 
+## 2026-12-27 — Immutable rc.22 publication
+
+GitHub merged the header and evidence changes in PR #86 at `02cf75aa463223ad407f3bc866824d865f111456`. PR #87 updated `es-toolkit` to 1.54.0. Post-merge Verify run `52097046114` passed on `3dedd241c1213626413d04f5fc4e54ecf2287cc1`. The immutable rc.22 tag resolves to that commit. [SRC-130](sources.md#src-130)
+
+The macOS profile passed all 96 header cases across Chromium and WebKit. The npm and Python audits reported no known vulnerabilities at qualification time. All five downloaded assets matched their published digests and passed GitHub attestation verification. The SHA-256 digest of `public-qualification.json` is `cc50ef43bba466fe467515adbc927a549840dcded233a3c0ed9c3042fffd3174`. [SRC-130](sources.md#src-130)
+
 ## 2026-12-10 — Immutable rc.21 publication
 
 The owner approved security PR #81 at `81d9b74fa420a335a1e4378f60de138280b0fc54` and renderer PR #82 at `e1345991e99d8a5b294825d4aca437049b1f7cc5`. GitHub merged #81 at `031182bfd439381f13a88d15f4085d9221f97a66`. The refreshed #82 head kept the approved file tree and merged at `11fd468cd82fdf69942c82bdee0f9bcdea552483`. Post-merge Verify run `48583215489` passed on that commit. [SRC-126](sources.md#src-126)

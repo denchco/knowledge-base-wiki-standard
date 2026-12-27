@@ -17,7 +17,7 @@ status: draft
 | Writing policy | ASD-STE100-inspired 80% default under `DKBWS-PROMPT-001`, carried by the mapped authoring policy, prompt, starter and shared instructions; prospective application, protected content and no computed compliance claim |
 | Operational LLM Wiki | Implemented with shared Codex/Claude authority, read order, maintenance, Graphify fallback, completion/cycle guards, and canonical live-URL response navigation |
 | Manifest and stable requirements | Implemented candidate with machine schemas, stable diagnostics, and explicit proof-obligation accounting for every requirement inherited from the selected profile; missing required evidence prevents a complete PASS |
-| Dependency contract | Immutable rc.21 uses Node 24.22.3 with npm 11.21.3 and CPython 3.12.16 with uv 0.13.8. The frozen environment includes filelock 4.3.0. The browser runtime uses Mermaid 12.4.1, KaTeX 0.19.1 and DOMPurify 3.5.0. It supports Safari 17.4 or later. [SRC-126](../sources.md#src-126) |
+| Dependency contract | Immutable rc.22 uses Node 24.22.3 with npm 11.21.3 and CPython 3.12.16 with uv 0.13.8. The frozen environment includes filelock 4.3.0. The npm lock includes `es-toolkit` 1.54.0. The browser runtime uses Mermaid 12.4.1, KaTeX 0.19.1 and DOMPurify 3.5.0. It supports Safari 17.4 or later. [SRC-130](../sources.md#src-130) |
 | Reference sanitizer | Exact DOMPurify `3.5.0` replaces `3.4.18` in the Mermaid runtime. The frozen lock and embedded implementation checks bind the selected version. [SRC-110](../sources.md#src-110) |
 | Prompt/question contract | Canonical prompt plus planning-only initializer, sequential-question contract, completion-first anti-rabbit-hole handoff, and `DKBWS-PROMPT-002` live-Wiki response-link rule implemented |
 | Development-response navigation | Exact `development_response_links: live-wiki` capability, canonical Human Wiki origin, managed root/starter instructions, Markdown/entity-decoded-HTML/plain-GFM detection, and `--managed-live` exact identity plus per-route HTTP checks implemented; the optional trusted Codex Stop adapter supports one corrective continuation; absolute interception remains unclaimed under `STD-VAL-007` |
@@ -35,7 +35,7 @@ status: draft
 | Documentation synchronization | Explicit allowlist, deterministic hashes, isolated snapshot writes, conflict refusal, and clean-commit release order implemented; each documentation release records the exact clean Standard commit |
 | Repository licence | MIT License selected for original code and accompanying documentation; copyright Andrew Dench; third-party terms preserved |
 | Deployment adapter | Consumer-owned and not inherited from the standard/documentation repositories; no standard candidate deployment adapter selected |
-| Public GitHub release | Immutable `v0.1.0-rc.21` resolves to `11fd468cd82fdf69942c82bdee0f9bcdea552483`. Post-merge Verify passed on that commit. All five downloaded release assets matched their published digests and passed GitHub release attestation verification. [SRC-126](../sources.md#src-126) |
+| Public GitHub release | Immutable `v0.1.0-rc.22` resolves to `3dedd241c1213626413d04f5fc4e54ecf2287cc1`. Post-merge Verify run `52097046114` passed on that commit. All five downloaded assets matched their published digests and passed GitHub attestation verification. The SHA-256 digest of `public-qualification.json` is `cc50ef43bba466fe467515adbc927a549840dcded233a3c0ed9c3042fffd3174`. [SRC-130](../sources.md#src-130) |
 | Dedicated MCP | Deferred until CLI/schema stabilization |
 
 The local Zensical service is registered as `denchco-kb-wiki-standard` at `http://127.0.0.1:8017/`; managed health requires every governed registration field, exact LaunchAgent bytes, the loaded job, canonical URL, and `service-identity-v1` marker in addition to HTTP 200. The maintainer-only live gate supplies current evidence and the preview command refuses browser handoff on any mismatch.
@@ -44,17 +44,19 @@ The local Zensical service is registered as `denchco-kb-wiki-standard` at `http:
 
 The released Standard implementation extends `DKBWS-PROMPT-001` with development-cycle content assessment and a three-field next-step pattern. Its exact base is `31ee99b4c9c2da71e60c006d93a03f0e8ccff724`. The consumer-origin implementation is `ad966d4e43b56931ea22db804c4fde10704d043b`, tracked as `DKBWS-PROP-content-first-development-next-steps-08dfca0ab059007d75c4ed691a19f8bf`. Technical integration and governed intake are complete. Issue #34 is accepted as reusable under Standard decision `b0b5e8021a5a93feb767e486699ec7c524955da6` and included in immutable rc.6. Originating consumer release reconciliation and adoption remain separate. Verification in this checkout uses the complete maintainer contract, including its own managed service and read-only provenance. The isolated candidate's distribution receipt remains separate evidence and does not prove managed service status.
 
-## Candidate verification work
+## Changes verified in rc.22
 
-The candidate uses **Standard** as its short Wiki name on narrow screens. The [header migration guide](../reference/header-controls-migration.md) explains how to opt in.
+Immutable rc.22 includes the changes from PRs #86 and #87. [SRC-130](../sources.md#src-130)
+
+On narrow screens, this Wiki displays the short name **Standard**. The [header migration guide](../reference/header-controls-migration.md) explains how to opt in.
 
 The header follows the article inset as the sidebar changes. Both menus and secondary Wiki highlights share the resting button colour. The browser checks compare the visible title with article text and test the palette in both appearances.
 
-The working candidate checks source support against recorded assessments. The [correction exercise](../guides/reader-journey.md#check-a-corrected-claim) follows a fictional reading room through an update and recovery. The bounded fixture uses the rc.14 to rc.15 component recipe. It cannot establish release approval, independent consumer adoption or a production deployment.
+The verifier checks source support against recorded assessments. The [correction exercise](../guides/reader-journey.md#check-a-corrected-claim) follows a fictional reading room through an update and recovery. The bounded fixture uses the rc.14 to rc.15 component recipe. It cannot establish release approval, independent consumer adoption or a production deployment.
 
 ## Current bounded priorities
 
-1. **Proposed update:** Review the Standard candidate through a protected PR. **Why it matters:** Consumers need an independently checkable record of the fixes. **Done when:** The tested commit has recorded approval, passing Verify and Dependency Review, and a documented migration impact.
+No further grounded content update is available.
 
 The owner approved both security and renderer PRs in the Standard and Documentation repositories. Immutable rc.21 includes the Standard changes. [SRC-126](../sources.md#src-126)
 

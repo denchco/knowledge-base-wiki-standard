@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased — review corrections
+## v0.1.0-rc.22 — 2026-12-27
+
+Immutable rc.22 includes the header and evidence changes from PR #86 and the dependency fix from PR #87. [SRC-130](docs/sources.md#src-130)
+
+- Update the locked `es-toolkit` dependency from 1.50.0 to 1.54.0. Existing Wikis should review the release and its snapshot together. Install the frozen locks, rebuild the browser assets and run the full profile. Confirm that the runtime software bill of materials lists version 1.54.0.
 
 - Check every claim in the evidence table, including indented rows. Link the fictional reading room example to both notices in the reader guide and its Markdown copy.
 - Under `DKBWS-DESIGN-002`, allow a short Wiki name below `37.5em` through `mobile_title` in `[project.extra]`. Keep the full name by default and for assistive technology. Preserve the page title on scroll.
